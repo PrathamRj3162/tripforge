@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, limit, orderBy, query, writeBatch } from 'firebase/firestore'
 import { toast } from 'sonner'
-import { FiPlus, FiSearch, FiX } from 'react-icons/fi'
+import { FiPlus, FiSearch, FiTrash2, FiX } from 'react-icons/fi'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { BUDGET_OPTIONS } from '@/constants/options'
 import { useAuth } from '@/context/AuthContext'
@@ -26,6 +26,7 @@ function MyTrips() {
   const [budget, setBudget] = useState('all')
   const [pending, setPending] = useState(null) // trip waiting for delete confirmation
   const [deleting, setDeleting] = useState(false)
+  const [confirmAll, setConfirmAll] = useState(false)
   useTitle('My trips')
 
   useEffect(() => {
@@ -63,6 +64,31 @@ function MyTrips() {
     }
   }
 
+  const cancelDeleteAll = useCallback(() => { if (!deleting) setConfirmAll(false) }, [deleting])
+
+  // Deletes every trip on the account, not only the 50 on screen, in batches (Firestore allows 500 writes per batch).
+  const deleteAll = async () => {
+    setDeleting(true)
+    try {
+      const snap = await getDocs(collection(db, 'users', user.uid, 'trips'))
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const batch = writeBatch(db)
+        snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
+        await batch.commit()
+      }
+      setTrips([])
+      setSearch('')
+      setBudget('all')
+      setConfirmAll(false)
+      toast(`Deleted ${snap.docs.length} ${snap.docs.length === 1 ? 'trip' : 'trips'}.`)
+    } catch (err) {
+      console.error('[delete-all]', err?.code)
+      toast('Couldn’t delete all trips. Please try again.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const filtering = search.trim() || budget !== 'all'
 
   return (
@@ -75,9 +101,16 @@ function MyTrips() {
               {trips === null && !failure ? 'Loading…' : trips?.length ? `${trips.length} saved ${trips.length === 1 ? 'trip' : 'trips'}` : ''}
             </p>
           </div>
-          <Link to='/create-trip' className='inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black'>
-            <FiPlus className='h-4 w-4' /> New trip
-          </Link>
+          <div className='flex items-center gap-2'>
+            {trips?.length > 0 && (
+              <button type='button' onClick={() => setConfirmAll(true)} className='inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600'>
+                <FiTrash2 className='h-4 w-4' /> Delete all
+              </button>
+            )}
+            <Link to='/create-trip' className='inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black'>
+              <FiPlus className='h-4 w-4' /> New trip
+            </Link>
+          </div>
         </div>
 
         {trips?.length > 0 && (
@@ -168,6 +201,16 @@ function MyTrips() {
         busy={deleting}
         onConfirm={confirmDelete}
         onCancel={cancelDelete}
+      />
+      <ConfirmDialog
+        open={confirmAll}
+        title={`Delete all ${trips?.length ?? ''} trips?`}
+        body='Every saved itinerary on your account will be removed. Bookings you’ve paid for are kept. This can’t be undone.'
+        confirmLabel='Delete all trips'
+        destructive
+        busy={deleting}
+        onConfirm={deleteAll}
+        onCancel={cancelDeleteAll}
       />
     </div>
   )

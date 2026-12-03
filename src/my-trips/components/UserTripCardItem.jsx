@@ -31,7 +31,7 @@ export default function UserTripCardItem({ trip, onDelete }) {
         type='button'
         onClick={onDelete}
         aria-label={`Delete trip to ${trip.destination}`}
-        className='absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-gray-500 opacity-100 shadow-sm transition-opacity hover:text-red-600 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100'
+        className='absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-gray-500 shadow-sm ring-1 ring-black/5 transition-colors hover:bg-red-50 hover:text-red-600'
       >
         <FiTrash2 className='h-4 w-4' />
       </button>

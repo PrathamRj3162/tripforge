@@ -1,13 +1,35 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { deleteDoc, doc } from 'firebase/firestore'
 import { toast } from 'sonner'
-import { FiArrowLeft, FiCheck, FiCopy, FiMap, FiPrinter } from 'react-icons/fi'
+import { FiArrowLeft, FiCheck, FiCopy, FiMap, FiPrinter, FiTrash2 } from 'react-icons/fi'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useAuth } from '@/context/AuthContext'
+import { db } from '@/lib/db'
 import PlacePhoto from '@/components/custom/PlacePhoto'
 import { BUDGET_OPTIONS, TRAVELER_OPTIONS, optionTitle, travelerText } from '@/constants/options'
 import { itineraryToText, mapsSearchUrl } from '@/lib/itinerary'
 
 export default function InfoSection({ trip }) {
   const [copied, setCopied] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const cancelDelete = useCallback(() => { if (!deleting) setConfirming(false) }, [deleting])
+
+  const onDelete = async () => {
+    setDeleting(true)
+    try {
+      await deleteDoc(doc(db, 'users', user.uid, 'trips', trip.id))
+      toast(`Deleted your ${trip.destination.split(',')[0]} trip.`)
+      navigate('/my-trips', { replace: true })
+    } catch (err) {
+      console.error('[delete-trip]', err?.code)
+      toast('Couldn’t delete the trip. Please try again.')
+      setDeleting(false)
+    }
+  }
   const [city, ...region] = trip.destination.split(',')
   const stops = (trip.plan?.itinerary ?? []).reduce((n, d) => n + (d.plan?.length ?? 0), 0)
 
@@ -67,11 +89,24 @@ export default function InfoSection({ trip }) {
           <a href={mapsSearchUrl(trip.destination)} target='_blank' rel='noopener noreferrer' className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900'>
             <FiMap className='h-4 w-4' /> Maps
           </a>
+          <button type='button' onClick={() => setConfirming(true)} aria-label='Delete trip' title='Delete trip' className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600'>
+            <FiTrash2 className='h-4 w-4' /> <span className='sm:hidden'>Delete</span>
+          </button>
           <Link to={`/book/${trip.id}`} className='inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark'>
             Book this trip
           </Link>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        title={`Delete your ${city} trip?`}
+        body='The itinerary and hotels will be removed from your account. Bookings you’ve paid for are kept. This can’t be undone.'
+        confirmLabel='Delete trip'
+        destructive
+        busy={deleting}
+        onConfirm={onDelete}
+        onCancel={cancelDelete}
+      />
 
       {trip.plan?.summary && <p className='mt-6 max-w-3xl text-[15px] leading-relaxed text-gray-600'>{trip.plan.summary}</p>}
     </div>
