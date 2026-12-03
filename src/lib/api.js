@@ -46,3 +46,4 @@ async function apiFetch(path, { method = 'GET', body, signal } = {}) {
 export const generateTrip = (input) => apiFetch('/api/generate-trip', { method: 'POST', body: input })
 export const searchPlaces = (input, signal) => apiFetch(`/api/places-autocomplete?input=${encodeURIComponent(input)}`, { signal })
 export const fetchPlacePhoto = (query) => apiFetch(`/api/place-photo?q=${encodeURIComponent(query)}`)
+export const fetchQuota = () => apiFetch('/api/quota')

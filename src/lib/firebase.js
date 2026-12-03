@@ -1,6 +1,5 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
 
 // These four values identify your Firebase project. They are public by design and NOT secrets:
 // what protects your data is sign-in plus firestore.rules.
@@ -13,9 +12,9 @@ const config = {
 
 export const firebaseReady = Object.values(config).every(Boolean)
 
-const app = firebaseReady ? initializeApp(config) : null
+export const app = firebaseReady ? initializeApp(config) : null
 export const auth = app ? getAuth(app) : null
-export const db = app ? getFirestore(app) : null
+// Firestore lives in ./db.js, so only the signed-in pages (lazy chunks) download it.
 
 export const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({ prompt: 'select_account' })

@@ -20,8 +20,11 @@ export function requireEnv(name, env = process.env) {
 }
 
 export function getConfig(env = process.env) {
-  const primary = env.GEMINI_MODEL || 'gemini-3.8-flash'
-  const fallbacks = env.GEMINI_FALLBACK_MODELS === undefined ? ['gemini-3.5-flash-lite'] : csv(env.GEMINI_FALLBACK_MODELS)
+  // gemini-3.5-flash is the steadiest under load; 3.8-flash often answers 503 "high demand", so it is last.
+  const primary = env.GEMINI_MODEL || 'gemini-3.5-flash'
+  const fallbacks = env.GEMINI_FALLBACK_MODELS === undefined
+    ? ['gemini-3.5-flash-lite', 'gemini-3.8-flash']
+    : csv(env.GEMINI_FALLBACK_MODELS)
   return {
     geminiModel: primary,
     geminiFallbackModels: fallbacks.filter((m) => m !== primary),
@@ -31,6 +34,8 @@ export function getConfig(env = process.env) {
     globalDailyTripLimit: int(env.GLOBAL_DAILY_TRIP_LIMIT, 40),
     cacheTtlMs: int(env.CACHE_TTL_HOURS, 168) * 60 * 60 * 1000,
     modelTimeoutMs: 45_000, // one Gemini call
+    transientRetries: 1, // extra tries on the same model after a 503 / 429 before moving to the next model
+    retryBaseMs: 1_500, // backoff before such a retry (doubles each time, with jitter)
     totalBudgetMs: 80_000, // all attempts together; the function limit is 90 s (vercel.json)
   }
 }

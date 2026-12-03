@@ -3,28 +3,37 @@ import { FiTrash2 } from 'react-icons/fi'
 import PlacePhoto from '@/components/custom/PlacePhoto'
 import { BUDGET_OPTIONS, TRAVELER_OPTIONS, optionTitle } from '@/constants/options'
 
+function created(trip) {
+  const d = trip.createdAt?.toDate?.()
+  return d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null
+}
+
 export default function UserTripCardItem({ trip, onDelete }) {
-  const trav = TRAVELER_OPTIONS.find((t) => t.id === trip.travelers)
+  const [city, ...region] = String(trip.destination).split(',')
+  const trav = TRAVELER_OPTIONS.find((t) => t.id === trip.travelers)?.title ?? trip.travelers
+  const date = created(trip)
   return (
-    <div className='group relative rounded-2xl overflow-hidden border border-gray-100 hover:border-gray-200 transition-all hover:shadow-md'>
+    <div className='group relative'>
       <Link to={`/view-trip/${trip.id}`} className='block'>
-        <div className='relative overflow-hidden'>
-          <PlacePhoto query={trip.destination} alt={trip.destination} className='h-48 w-full transition-transform duration-500 group-hover:scale-105' />
-          <div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
-          <p className='absolute bottom-3 left-3 font-bold text-white text-sm drop-shadow truncate pr-8'>{trip.destination}</p>
+        <PlacePhoto query={trip.destination} alt={trip.destination} showCredit={false} className='aspect-[4/3] w-full rounded-2xl' />
+        <div className='mt-3 flex items-start justify-between gap-3'>
+          <div className='min-w-0'>
+            <p className='truncate font-semibold text-gray-900'>{city}</p>
+            {region.length > 0 && <p className='truncate text-sm text-gray-400'>{region.join(',').trim()}</p>}
+          </div>
+          {date && <span className='shrink-0 pt-0.5 text-xs text-gray-400'>{date}</span>}
         </div>
-        <div className='p-3 flex flex-wrap gap-1.5'>
-          <span className='text-[11px] font-medium bg-gray-100 text-gray-600 rounded-full px-2.5 py-0.5'>{trip.days}d</span>
-          <span className='text-[11px] font-medium bg-gray-100 text-gray-600 rounded-full px-2.5 py-0.5'>{optionTitle(BUDGET_OPTIONS, trip.budget)}</span>
-          <span className='text-[11px] font-medium bg-gray-100 text-gray-600 rounded-full px-2.5 py-0.5'>{trav?.title ?? trip.travelers}</span>
-        </div>
+        <p className='mt-1 text-sm text-gray-500'>
+          {trip.days} {trip.days === 1 ? 'day' : 'days'} · {optionTitle(BUDGET_OPTIONS, trip.budget)} · {trav}
+        </p>
       </Link>
       <button
         type='button'
         onClick={onDelete}
-        className='absolute top-2.5 right-2.5 h-7 w-7 flex items-center justify-center rounded-full bg-white/90 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600 hover:bg-white shadow-sm'
+        aria-label={`Delete trip to ${trip.destination}`}
+        className='absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-gray-500 opacity-100 shadow-sm transition-opacity hover:text-red-600 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100'
       >
-        <FiTrash2 className='h-3.5 w-3.5' />
+        <FiTrash2 className='h-4 w-4' />
       </button>
     </div>
   )

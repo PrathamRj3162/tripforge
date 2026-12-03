@@ -43,3 +43,12 @@ export async function refundQuota({ db, uid, day }) {
     if (globalSnap.exists && (globalSnap.data().count ?? 0) > 0) tx.update(global, { count: globalSnap.data().count - 1 })
   })
 }
+
+// Read-only view of today's quota for one user, so the UI can show "N plans left today" before a 429.
+export async function getQuotaStatus({ db, uid, now = new Date(), userLimit }) {
+  const day = utcDay(now)
+  const { user } = refs(db, uid, day)
+  const snap = await user.get()
+  const used = snap.exists ? snap.data().count ?? 0 : 0
+  return { day, limit: userLimit, used, remaining: Math.max(0, userLimit - used), resetsInSec: secondsUntilNextUtcDay(now) }
+}

@@ -193,7 +193,7 @@ test('when the time budget is nearly gone, no further model is tried', async () 
     config: { totalBudgetMs: 10_000 },
     now: () => new Date(times.shift() ?? 9_000),
   })
-  await assert.rejects(run(ctx), (err) => err.code === 'ai_failed')
+  await assert.rejects(run(ctx), (err) => err.code === 'ai_busy') // a 503 is "busy", not a generic failure
   assert.equal(ctx.calls.length, 1) // the fallback model was never called
   assert.equal(ctx.refunds.length, 1)
 })

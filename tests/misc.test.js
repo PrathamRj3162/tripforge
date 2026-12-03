@@ -11,8 +11,9 @@ const req = (authorization) => new Request('http://x/api', { headers: authorizat
 
 test('getConfig has safe defaults', () => {
   const c = getConfig({})
-  assert.equal(c.geminiModel, 'gemini-3.8-flash')
-  assert.deepEqual(c.geminiFallbackModels, ['gemini-3.5-flash-lite'])
+  assert.equal(c.geminiModel, 'gemini-3.5-flash')
+  assert.deepEqual(c.geminiFallbackModels, ['gemini-3.5-flash-lite', 'gemini-3.8-flash'])
+  assert.equal(c.transientRetries, 1)
   assert.equal(c.geminiThinkingLevel, 'low')
   assert.deepEqual(c.placesTypes, ['(cities)'])
   assert.equal(c.dailyTripLimit, 8)
@@ -36,7 +37,7 @@ test('getConfig reads overrides, ignores nonsense and never lists the main model
 
 test('empty values mean what .env.example says they mean', () => {
   const c = getConfig({ GEMINI_MODEL: '', GEMINI_FALLBACK_MODELS: '', PLACES_AUTOCOMPLETE_TYPES: '' })
-  assert.equal(c.geminiModel, 'gemini-3.8-flash')
+  assert.equal(c.geminiModel, 'gemini-3.5-flash')
   assert.deepEqual(c.geminiFallbackModels, [])
   assert.deepEqual(c.placesTypes, [])
 })

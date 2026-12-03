@@ -36,7 +36,12 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    @apply font-sans;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -73,13 +78,24 @@
   }
 }
 
+/* Print: only the itinerary, no chrome, no photos that waste ink. */
+@media print {
+  header, footer, .no-print, [data-sonner-toaster] { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: #fff; }
+  a { color: inherit; text-decoration: none; }
+  .print-break-avoid { break-inside: avoid; }
+  img { max-height: 160px; }
+}
+.print-only { display: none; }
+
 /* Smooth skeleton pulse */
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, #f1efec 25%, #e7e4df 50%, #f1efec 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: 0.5rem;

@@ -1,39 +1,76 @@
-import { FiCalendar, FiDollarSign, FiUsers, FiExternalLink, FiArrowLeft } from 'react-icons/fi'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
+import { FiArrowLeft, FiCheck, FiCopy, FiMap, FiPrinter } from 'react-icons/fi'
 import PlacePhoto from '@/components/custom/PlacePhoto'
-import { BUDGET_OPTIONS, optionTitle, travelerText } from '@/constants/options'
+import { BUDGET_OPTIONS, TRAVELER_OPTIONS, optionTitle, travelerText } from '@/constants/options'
+import { itineraryToText, mapsSearchUrl } from '@/lib/itinerary'
 
 export default function InfoSection({ trip }) {
-  const mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(trip.destination)
+  const [copied, setCopied] = useState(false)
+  const [city, ...region] = trip.destination.split(',')
+  const stops = (trip.plan?.itinerary ?? []).reduce((n, d) => n + (d.plan?.length ?? 0), 0)
+
+  const copy = async () => {
+    const text = itineraryToText(trip, {
+      budgetLabel: optionTitle(BUDGET_OPTIONS, trip.budget),
+      travelersLabel: TRAVELER_OPTIONS.find((t) => t.id === trip.travelers)?.title ?? trip.travelers,
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      toast('Itinerary copied. Paste it into notes or a chat.')
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast('Couldn’t copy. Your browser blocked clipboard access.')
+    }
+  }
+
+  const facts = [
+    ['Length', `${trip.days} ${trip.days === 1 ? 'day' : 'days'}`],
+    ['Budget', optionTitle(BUDGET_OPTIONS, trip.budget)],
+    ['Travelers', travelerText(trip.travelers)],
+    ['Stops', String(stops)],
+  ]
+
   return (
-    <div className='mb-10'>
-      <Link to='/my-trips' className='inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-900 mb-5 transition-colors'>
-        <FiArrowLeft className='h-4 w-4' /> All trips
+    <div className='mb-12'>
+      <Link to='/my-trips' className='no-print mb-5 inline-flex items-center gap-1.5 text-sm text-gray-500 transition-colors hover:text-gray-900'>
+        <FiArrowLeft className='h-4 w-4' /> My trips
       </Link>
-      <div className='relative rounded-2xl overflow-hidden'>
-        <PlacePhoto query={trip.destination} alt={trip.destination} className='h-72 md:h-96 w-full' />
-        <div className='absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent' />
-        <div className='absolute bottom-6 left-6 right-6'>
-          <h1 className='font-black text-3xl md:text-4xl text-white mb-3 drop-shadow-lg'>{trip.destination}</h1>
-          <div className='flex flex-wrap gap-2'>
-            {[
-              [<FiCalendar className='h-3.5 w-3.5'/>, `${trip.days} ${trip.days===1?'day':'days'}`],
-              [<FiDollarSign className='h-3.5 w-3.5'/>, `${optionTitle(BUDGET_OPTIONS, trip.budget)} budget`],
-              [<FiUsers className='h-3.5 w-3.5'/>, travelerText(trip.travelers)],
-            ].map(([icon, text], i) => (
-              <span key={i} className='inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm border border-white/25 text-white text-xs font-semibold rounded-full px-3 py-1.5'>
-                {icon}{text}
-              </span>
-            ))}
-          </div>
+
+      <div className='relative overflow-hidden rounded-3xl'>
+        <PlacePhoto query={trip.destination} alt={trip.destination} className='h-[300px] w-full md:h-[420px]' />
+        <div className='absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent' />
+        <div className='absolute bottom-0 left-0 right-0 p-6 md:p-10'>
+          <p className='text-xs font-semibold uppercase tracking-[0.2em] text-white/70'>{region.join(',').trim() || 'Your trip'}</p>
+          <h1 className='mt-1 text-4xl font-extrabold text-white md:text-6xl'>{city}</h1>
         </div>
       </div>
-      <div className='mt-5 flex items-start justify-between gap-4 flex-wrap'>
-        {trip.plan?.summary && <p className='text-sm text-gray-500 leading-relaxed max-w-3xl'>{trip.plan.summary}</p>}
-        <a href={mapsUrl} target='_blank' rel='noopener noreferrer' className='shrink-0 inline-flex items-center gap-1.5 text-sm font-medium border border-gray-200 rounded-lg px-3 py-2 text-gray-600 hover:border-gray-400 hover:text-gray-900 transition-all'>
-          <FiExternalLink className='h-4 w-4' /> Open in Maps
-        </a>
+
+      <div className='mt-6 flex flex-col gap-6 md:flex-row md:items-start md:justify-between'>
+        <dl className='grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4'>
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt className='text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400'>{k}</dt>
+              <dd className='mt-0.5 font-semibold text-gray-900'>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className='no-print flex shrink-0 flex-wrap gap-2'>
+          <button type='button' onClick={copy} className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900'>
+            {copied ? <FiCheck className='h-4 w-4 text-emerald-600' /> : <FiCopy className='h-4 w-4' />} {copied ? 'Copied' : 'Copy'}
+          </button>
+          <button type='button' onClick={() => window.print()} className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900'>
+            <FiPrinter className='h-4 w-4' /> Print
+          </button>
+          <a href={mapsSearchUrl(trip.destination)} target='_blank' rel='noopener noreferrer' className='inline-flex items-center gap-2 rounded-xl bg-ink px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-black'>
+            <FiMap className='h-4 w-4' /> Open in Maps
+          </a>
+        </div>
       </div>
+
+      {trip.plan?.summary && <p className='mt-6 max-w-3xl text-[15px] leading-relaxed text-gray-600'>{trip.plan.summary}</p>}
     </div>
   )
 }

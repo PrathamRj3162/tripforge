@@ -3,7 +3,7 @@ import { getConfig, requireEnv } from './config.js'
 import { getAdmin } from './firebaseAdmin.js'
 import { createGeminiCaller } from './gemini.js'
 import { createPlacesClient } from './places.js'
-import { consumeQuota, refundQuota } from './quota.js'
+import { consumeQuota, getQuotaStatus as readQuotaStatus, refundQuota } from './quota.js'
 import { saveTrip } from './trips.js'
 import { createTripService } from './tripService.js'
 import { toGeminiSchema } from './tripSchema.js'
@@ -42,4 +42,9 @@ export function getPlaces() {
   return places
 }
 
-export const realDeps = { verifyIdToken, getTripService, getPlaces }
+export async function getQuotaStatus({ uid }) {
+  const { db } = await getAdmin()
+  return readQuotaStatus({ db, uid, userLimit: getConfig().dailyTripLimit })
+}
+
+export const realDeps = { verifyIdToken, getTripService, getPlaces, getQuotaStatus }

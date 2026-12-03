@@ -1,194 +1,235 @@
-import { Link } from 'react-router-dom'
-import { FiArrowRight, FiCheck } from 'react-icons/fi'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { FiArrowRight, FiArrowUpRight, FiClock, FiMapPin } from 'react-icons/fi'
 import { FcGoogle } from 'react-icons/fc'
 import { useAuth } from '@/context/AuthContext'
 
-const DESTINATIONS = [
-  { name: 'Bali', img: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=600&q=75&auto=format&fit=crop', tag: 'Trending' },
-  { name: 'Paris', img: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600&q=75&auto=format&fit=crop', tag: 'Popular' },
-  { name: 'Tokyo', img: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600&q=75&auto=format&fit=crop', tag: 'Culture' },
-  { name: 'Santorini', img: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&q=75&auto=format&fit=crop', tag: 'Islands' },
-  { name: 'Maldives', img: 'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?w=600&q=75&auto=format&fit=crop', tag: 'Beach' },
-  { name: 'New York', img: 'https://images.unsplash.com/photo-1538970272646-f61fabb3a8a2?w=600&q=75&auto=format&fit=crop', tag: 'City' },
+const img = (id) => `https://images.unsplash.com/${id}?w=900&q=70&auto=format&fit=crop`
+
+// Each card starts a real plan: it opens /create-trip with the city and a sensible length filled in.
+const QUICK_STARTS = [
+  { city: 'Lisbon', place: 'Lisbon, Portugal', days: 3, note: 'Trams, tiles and pastéis', img: img('photo-1585208798174-6cedd86e019a') },
+  { city: 'Kyoto', place: 'Kyoto, Japan', days: 4, note: 'Temples at first light', img: img('photo-1493976040374-85c8e12f0c0e') },
+  { city: 'Bali', place: 'Bali, Indonesia', days: 5, note: 'Rice terraces and surf', img: img('photo-1537996194471-e657df975ab4') },
+  { city: 'Paris', place: 'Paris, France', days: 3, note: 'Museums, bistros, the Seine', img: img('photo-1502602898657-3e91760cbb34') },
+  { city: 'Jaipur', place: 'Jaipur, Rajasthan, India', days: 2, note: 'Forts and old bazaars', img: img('photo-1477587458883-47145ed94245') },
+  { city: 'New York', place: 'New York, NY, USA', days: 4, note: 'Five boroughs on foot', img: img('photo-1538970272646-f61fabb3a8a2') },
 ]
 
-const WHAT_YOU_GET = [
-  'Complete hotel recommendations with pricing',
-  'Day-by-day itinerary with time slots',
-  'Google Maps links for every place',
-  'Tailored to your budget & group size',
-]
+// A real example of what the app produces, so visitors see the output before signing in.
+const SAMPLE = {
+  title: 'Lisbon, 3 days',
+  meta: 'Comfortable budget · A couple',
+  days: [
+    {
+      theme: 'Alfama and the old town',
+      stops: [
+        { time: '9:00', name: 'São Jorge Castle', detail: 'Go early for the view over the river before the tour groups arrive.', travel: null },
+        { time: '11:30', name: 'Alfama backstreets', detail: 'Walk down through the lanes to the Fado Museum.', travel: '12 min walk' },
+        { time: '14:00', name: 'Time Out Market', detail: 'Late lunch. Most stalls take cards.', travel: 'Tram 28, 20 min' },
+        { time: '19:30', name: 'Miradouro de Santa Catarina', detail: 'Sunset with the locals, then dinner in Bica.', travel: '15 min walk' },
+      ],
+    },
+    {
+      theme: 'Belém and the riverfront',
+      stops: [
+        { time: '9:30', name: 'Jerónimos Monastery', detail: 'Buy the combined ticket online to skip the line.', travel: null },
+        { time: '11:30', name: 'Pastéis de Belém', detail: 'The original custard tarts, two doors down.', travel: '3 min walk' },
+        { time: '13:00', name: 'MAAT', detail: 'Walk the roof for free even if you skip the galleries.', travel: '15 min walk' },
+        { time: '17:00', name: 'LX Factory', detail: 'Bookshops and dinner under the bridge.', travel: 'Tram 15, 10 min' },
+      ],
+    },
+    {
+      theme: 'A day in Sintra',
+      stops: [
+        { time: '8:30', name: 'Train from Rossio', detail: 'Trains run every 20 minutes. Sit on the left side.', travel: null },
+        { time: '10:00', name: 'Pena Palace', detail: 'Book the 10:00 slot. Take the bus up and walk down.', travel: 'Bus 434, 15 min' },
+        { time: '13:30', name: 'Quinta da Regaleira', detail: 'The initiation well is the highlight.', travel: '20 min walk' },
+        { time: '18:00', name: 'Back to Lisbon', detail: 'Dinner in Príncipe Real.', travel: 'Train, 40 min' },
+      ],
+    },
+  ],
+}
+
+function SampleItinerary() {
+  const [day, setDay] = useState(0)
+  const current = SAMPLE.days[day]
+  return (
+    <div className='rounded-3xl border border-gray-200/80 bg-white p-5 shadow-[0_24px_60px_-24px_rgba(20,22,26,0.25)] md:p-6'>
+      <div className='flex items-start justify-between gap-4'>
+        <div>
+          <p className='font-display text-lg font-bold text-gray-900'>{SAMPLE.title}</p>
+          <p className='text-xs text-gray-400'>{SAMPLE.meta}</p>
+        </div>
+        <span className='rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-gray-500'>Example</span>
+      </div>
+      <div className='mt-4 flex gap-1' role='tablist' aria-label='Example days'>
+        {SAMPLE.days.map((d, i) => (
+          <button
+            key={d.theme}
+            type='button'
+            role='tab'
+            aria-selected={day === i}
+            onClick={() => setDay(i)}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${day === i ? 'bg-ink text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+          >
+            Day {i + 1}
+          </button>
+        ))}
+      </div>
+      <p className='mt-4 text-sm font-semibold text-gray-900'>{current.theme}</p>
+      <ol className='mt-3'>
+        {current.stops.map((s, i) => (
+          <li key={s.name} className='grid grid-cols-[3rem_1rem_1fr] gap-x-3'>
+            <span className='pt-0.5 text-right text-xs font-medium tabular-nums text-gray-400'>{s.time}</span>
+            <span className='flex flex-col items-center'>
+              <span className='mt-1.5 h-2 w-2 rounded-full bg-brand' />
+              {i < current.stops.length - 1 && <span className='w-px flex-1 bg-gray-200' />}
+            </span>
+            <div className='pb-4'>
+              <p className='text-sm font-semibold text-gray-900'>{s.name}</p>
+              <p className='text-xs leading-relaxed text-gray-500'>{s.detail}</p>
+              {current.stops[i + 1]?.travel && (
+                <p className='mt-1.5 inline-flex items-center gap-1 text-[11px] text-gray-400'>
+                  <FiClock className='h-3 w-3' /> {current.stops[i + 1].travel}
+                </p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
 
 export default function Hero() {
   const { user, signIn } = useAuth()
+  const navigate = useNavigate()
+  const start = (q) => navigate(`/create-trip?destination=${encodeURIComponent(q.place)}&days=${q.days}`)
 
   return (
-    <div>
-      {/* ─── HERO ─── */}
-      <section className='relative min-h-[90vh] flex flex-col lg:flex-row'>
-        {/* Left — content */}
-        <div className='flex-1 flex flex-col justify-center px-6 md:px-16 lg:px-20 py-20 bg-white'>
-          <p className='text-xs font-bold tracking-[0.2em] text-[#f56551] uppercase mb-4'>
-            AI-Powered Travel Planner
-          </p>
-          <h1 className='text-5xl md:text-6xl font-black text-gray-900 leading-[1.08] tracking-tight mb-6'>
-            Your perfect trip,<br />
-            <span className='text-[#f56551]'>built in seconds.</span>
+    <div className='bg-white'>
+      {/* Hero */}
+      <section className='mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:px-10 lg:grid-cols-[1.05fr_1fr] lg:pt-20'>
+        <div>
+          <h1 className='text-[2.6rem] font-extrabold leading-[1.05] text-gray-900 md:text-6xl'>
+            Plan the trip.
+            <br />
+            <span className='text-gray-400'>Skip the forty tabs.</span>
           </h1>
-          <p className='text-gray-500 text-lg leading-relaxed max-w-md mb-8'>
-            Tell TripForge your destination, budget and travel style.
-            Get a full hotel + day-by-day itinerary — instantly.
+          <p className='mt-6 max-w-md text-lg leading-relaxed text-gray-600'>
+            Pick a city, a budget and who’s coming. TripForge gives you hotels and a day-by-day route, timed and ordered so you aren’t crossing town twice.
           </p>
-
-          <ul className='space-y-2.5 mb-10'>
-            {WHAT_YOU_GET.map((item) => (
-              <li key={item} className='flex items-center gap-3 text-sm text-gray-600'>
-                <span className='flex h-5 w-5 items-center justify-center rounded-full bg-[#f56551]/10 shrink-0'>
-                  <FiCheck className='h-3 w-3 text-[#f56551]' />
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
-
-          {user ? (
-            <div className='flex flex-col sm:flex-row gap-3'>
-              <Link
-                to='/create-trip'
-                className='inline-flex items-center justify-center gap-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold px-7 py-3.5 transition-all shadow-md hover:shadow-lg'
-              >
-                Plan a trip <FiArrowRight className='h-4 w-4' />
-              </Link>
-              <Link
-                to='/my-trips'
-                className='inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold px-7 py-3.5 transition-all'
-              >
-                My trips
-              </Link>
-            </div>
-          ) : (
-            <div className='flex flex-col gap-3 max-w-xs'>
-              <button
-                type='button'
-                onClick={signIn}
-                className='inline-flex items-center justify-center gap-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold px-7 py-3.5 transition-all shadow-md hover:shadow-lg'
-              >
-                <FcGoogle className='h-5 w-5' />
-                Continue with Google
-              </button>
-              <p className='text-xs text-gray-400 text-center'>Free · No credit card needed</p>
-            </div>
-          )}
-        </div>
-
-        {/* Right — photo grid */}
-        <div className='hidden lg:grid lg:w-[52%] grid-cols-2 grid-rows-3 gap-2 p-2 bg-gray-50'>
-          {DESTINATIONS.map((d, i) => (
-            <div
-              key={d.name}
-              className={`relative overflow-hidden rounded-xl ${i === 0 ? 'row-span-2' : ''}`}
-            >
-              <img
-                src={d.img}
-                alt={d.name}
-                className='h-full w-full object-cover'
-              />
-              <div className='absolute inset-0 bg-gradient-to-t from-black/50 to-transparent' />
-              <div className='absolute bottom-3 left-3'>
-                <p className='text-white font-bold text-sm drop-shadow'>{d.name}</p>
-                <span className='inline-block mt-0.5 text-[10px] font-semibold text-white/70 uppercase tracking-wide'>{d.tag}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── HOW IT WORKS ─── */}
-      <section className='py-20 bg-gray-50 border-t border-gray-100'>
-        <div className='mx-auto max-w-5xl px-6 md:px-10'>
-          <div className='max-w-xl mb-14'>
-            <p className='text-xs font-bold tracking-[0.2em] text-[#f56551] uppercase mb-3'>Simple process</p>
-            <h2 className='text-3xl font-black text-gray-900'>Three steps to your perfect trip</h2>
-          </div>
-          <div className='grid md:grid-cols-3 gap-8'>
-            {[
-              { n: '01', t: 'Set your preferences', d: 'Pick your destination, trip length, budget tier and who is traveling with you.' },
-              { n: '02', t: 'AI builds your plan', d: 'Gemini AI generates hotels, attractions and time-slotted days in under 30 seconds.' },
-              { n: '03', t: 'Explore & share', d: 'View your plan, open every place in Google Maps, and share the link with your group.' },
-            ].map((s) => (
-              <div key={s.n}>
-                <p className='text-5xl font-black text-gray-100 leading-none mb-4'>{s.n}</p>
-                <h3 className='font-bold text-gray-900 text-lg mb-2'>{s.t}</h3>
-                <p className='text-sm text-gray-500 leading-relaxed'>{s.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── DESTINATIONS ─── */}
-      <section className='py-20 bg-white'>
-        <div className='mx-auto max-w-5xl px-6 md:px-10'>
-          <div className='flex items-end justify-between mb-10'>
-            <div>
-              <p className='text-xs font-bold tracking-[0.2em] text-[#f56551] uppercase mb-2'>Explore</p>
-              <h2 className='text-3xl font-black text-gray-900'>Where will you go?</h2>
-            </div>
-            {user && (
-              <Link to='/create-trip' className='text-sm font-semibold text-gray-900 hover:text-[#f56551] transition-colors flex items-center gap-1'>
-                Start planning <FiArrowRight className='h-4 w-4' />
-              </Link>
+          <div className='mt-8 flex flex-wrap items-center gap-3'>
+            {user ? (
+              <>
+                <Link to='/create-trip' className='inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3.5 font-semibold text-white transition-colors hover:bg-brand-dark'>
+                  Plan a trip <FiArrowRight className='h-4 w-4' />
+                </Link>
+                <Link to='/my-trips' className='rounded-xl px-5 py-3.5 font-semibold text-gray-700 transition-colors hover:bg-gray-100'>
+                  My trips
+                </Link>
+              </>
+            ) : (
+              <>
+                <button type='button' onClick={signIn} className='inline-flex items-center gap-3 rounded-xl bg-ink px-6 py-3.5 font-semibold text-white transition-colors hover:bg-black'>
+                  <FcGoogle className='h-5 w-5 rounded-full bg-white p-0.5' /> Continue with Google
+                </button>
+                <span className='text-sm text-gray-400'>Free. Trips stay private to your account.</span>
+              </>
             )}
           </div>
-          <div className='grid grid-cols-2 md:grid-cols-3 gap-4'>
-            {DESTINATIONS.map((d) => (
-              <div key={d.name} className='group relative aspect-[4/3] overflow-hidden rounded-2xl cursor-default'>
-                <img
-                  src={d.img}
-                  alt={d.name}
-                  className='h-full w-full object-cover transition-transform duration-500 group-hover:scale-105'
-                />
-                <div className='absolute inset-0 bg-gradient-to-t from-black/60 to-transparent' />
-                <div className='absolute bottom-4 left-4'>
-                  <p className='font-bold text-white text-lg'>{d.name}</p>
-                  <p className='text-white/60 text-xs mt-0.5 uppercase tracking-widest'>{d.tag}</p>
-                </div>
+          <dl className='mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-gray-100 pt-6'>
+            {[
+              ['~30s', 'to a full plan'],
+              ['1–7', 'days per trip'],
+              ['Maps', 'link for every stop'],
+            ].map(([k, v]) => (
+              <div key={v}>
+                <dt className='font-display text-xl font-bold text-gray-900'>{k}</dt>
+                <dd className='mt-0.5 text-xs text-gray-500'>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <SampleItinerary />
+      </section>
+
+      {/* Quick starts */}
+      <section className='border-t border-gray-100 bg-stone-50/60'>
+        <div className='mx-auto max-w-6xl px-5 py-16 md:px-10 md:py-20'>
+          <div className='flex flex-wrap items-end justify-between gap-4'>
+            <div>
+              <h2 className='text-2xl font-bold text-gray-900 md:text-3xl'>Start from a city</h2>
+              <p className='mt-1 text-gray-500'>Tap one to open the planner with it filled in.</p>
+            </div>
+          </div>
+          <div className='mt-8 grid grid-cols-2 gap-4 md:grid-cols-3'>
+            {QUICK_STARTS.map((q) => (
+              <button
+                key={q.city}
+                type='button'
+                onClick={() => start(q)}
+                className='group relative aspect-[4/5] overflow-hidden rounded-2xl text-left sm:aspect-[4/3]'
+              >
+                <img src={q.img} alt='' loading='lazy' className='absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]' />
+                <span className='absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent' />
+                <span className='absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4'>
+                  <span>
+                    <span className='block font-display text-lg font-bold text-white md:text-xl'>{q.city}</span>
+                    <span className='block text-xs text-white/75 md:text-sm'>{q.note}</span>
+                  </span>
+                  <span className='flex shrink-0 items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-gray-900 opacity-90 transition-opacity group-hover:opacity-100'>
+                    {q.days}d <FiArrowUpRight className='h-3 w-3' />
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* What's in a plan: concrete, not a three-step template */}
+      <section className='mx-auto max-w-6xl px-5 py-16 md:px-10 md:py-20'>
+        <div className='grid gap-10 md:grid-cols-[1fr_1.4fr]'>
+          <h2 className='text-2xl font-bold text-gray-900 md:text-3xl'>What you actually get</h2>
+          <div className='divide-y divide-gray-100 border-y border-gray-100'>
+            {[
+              ['Hotels that fit the budget', 'Three to six options with a nightly price range, rating and a Maps link.'],
+              ['Days ordered by area', 'Stops are grouped so you walk or ride between neighbours, with travel time between each.'],
+              ['A route per day', 'One tap opens Google Maps directions through that day’s stops, in order.'],
+              ['Yours to keep', 'Saved to your account. Copy it into a chat or print it for the trip.'],
+            ].map(([t, d]) => (
+              <div key={t} className='grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6'>
+                <p className='font-semibold text-gray-900'>{t}</p>
+                <p className='text-gray-500'>{d}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ─── CTA ─── */}
+      {/* Closing call to action */}
       {!user && (
-        <section className='py-20 bg-gray-900'>
-          <div className='mx-auto max-w-5xl px-6 md:px-10 flex flex-col md:flex-row items-center justify-between gap-8'>
+        <section className='mx-auto max-w-6xl px-5 pb-20 md:px-10'>
+          <div className='flex flex-col items-start justify-between gap-6 rounded-3xl bg-ink px-8 py-10 md:flex-row md:items-center md:px-12'>
             <div>
-              <h2 className='text-3xl font-black text-white mb-2'>Ready to start?</h2>
-              <p className='text-gray-400 text-base'>Free to use. Your trips are private and saved to your account.</p>
+              <h2 className='text-2xl font-bold text-white'>Where to next?</h2>
+              <p className='mt-1 text-white/60'>Sign in with Google and have a plan in about half a minute.</p>
             </div>
-            <button
-              type='button'
-              onClick={signIn}
-              className='shrink-0 inline-flex items-center gap-3 rounded-xl bg-white hover:bg-gray-100 text-gray-900 font-bold px-8 py-4 transition-all shadow-xl'
-            >
-              <FcGoogle className='h-5 w-5' />
-              Sign in with Google
+            <button type='button' onClick={signIn} className='inline-flex shrink-0 items-center gap-3 rounded-xl bg-white px-6 py-3.5 font-semibold text-gray-900 transition-colors hover:bg-gray-100'>
+              <FcGoogle className='h-5 w-5' /> Continue with Google
             </button>
           </div>
         </section>
       )}
 
-      {/* ─── FOOTER ─── */}
-      <footer className='bg-gray-900 border-t border-gray-800 py-8'>
-        <div className='mx-auto max-w-5xl px-6 md:px-10 flex flex-col md:flex-row items-center justify-between gap-4'>
-          <div className='flex items-center gap-3'>
-            <img src='/logo.svg' alt='TripForge' className='h-7 brightness-0 invert' />
+      <footer className='border-t border-gray-100'>
+        <div className='mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-sm text-gray-400 md:flex-row md:px-10'>
+          <div className='flex items-center gap-2'>
+            <img src='/logo.svg' alt='TripForge' className='h-6 opacity-80' />
           </div>
-          <div className='text-center md:text-right'>
-            <p className='text-sm text-gray-400'>Built by <span className='text-white font-semibold'>Pratham Raj</span></p>
-            <p className='text-xs text-gray-600 mt-0.5'>AI plans — verify details before travelling</p>
-          </div>
+          <p className='flex items-center gap-1.5'><FiMapPin className='h-3.5 w-3.5' /> AI-generated plans. Check details before you travel. Built by Pratham Raj.</p>
         </div>
       </footer>
     </div>

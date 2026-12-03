@@ -1,102 +1,172 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { collection, deleteDoc, doc, getDocs, limit, orderBy, query } from 'firebase/firestore'
 import { toast } from 'sonner'
-import { FiPlus, FiTrash2, FiArrowRight } from 'react-icons/fi'
+import { FiPlus, FiSearch, FiX } from 'react-icons/fi'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { BUDGET_OPTIONS } from '@/constants/options'
 import { useAuth } from '@/context/AuthContext'
-import { db } from '@/lib/firebase'
+import { db } from '@/lib/db'
+import { classifyLoadError } from '@/lib/loadError'
 import UserTripCardItem from './components/UserTripCardItem'
+
+const LOAD_ERRORS = {
+  denied: 'You don’t have permission to read these trips. Try signing out and back in.',
+  offline: 'Couldn’t reach the server. Check your connection.',
+  error: 'Something went wrong loading your trips.',
+}
 
 function MyTrips() {
   const { user } = useAuth()
   const [trips, setTrips] = useState(null)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const [search, setSearch] = useState('')
+  const [budget, setBudget] = useState('all')
+  const [pending, setPending] = useState(null) // trip waiting for delete confirmation
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let cancelled = false
+    setFailure(null)
+    setTrips(null)
     const q = query(collection(db, 'users', user.uid, 'trips'), orderBy('createdAt', 'desc'), limit(50))
     getDocs(q)
       .then((snap) => { if (!cancelled) setTrips(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) })
-      .catch((err) => { console.error(err); if (!cancelled) setFailed(true) })
+      .catch((err) => { console.error('[my-trips]', err?.code, err?.message); if (!cancelled) setFailure(classifyLoadError(err)) })
     return () => { cancelled = true }
-  }, [user.uid])
+  }, [user.uid, attempt])
 
-  const onDelete = async (trip) => {
-    if (!window.confirm(`Delete trip to ${trip.destination}?`)) return
+  const visible = useMemo(() => {
+    if (!trips) return []
+    const needle = search.trim().toLowerCase()
+    return trips.filter((t) => (budget === 'all' || t.budget === budget) && (!needle || String(t.destination).toLowerCase().includes(needle)))
+  }, [trips, search, budget])
+
+  const cancelDelete = useCallback(() => { if (!deleting) setPending(null) }, [deleting])
+
+  const confirmDelete = async () => {
+    const trip = pending
+    setDeleting(true)
     try {
       await deleteDoc(doc(db, 'users', user.uid, 'trips', trip.id))
-      setTrips((t) => t.filter((x) => x.id !== trip.id))
-      toast('Trip deleted.')
+      setTrips((list) => list.filter((x) => x.id !== trip.id))
+      toast(`Deleted your ${trip.destination.split(',')[0]} trip.`)
+      setPending(null)
     } catch (err) {
-      console.error(err); toast('Could not delete.')
+      console.error(err)
+      toast('Couldn’t delete the trip. Please try again.')
+    } finally {
+      setDeleting(false)
     }
   }
 
+  const filtering = search.trim() || budget !== 'all'
+
   return (
     <div className='min-h-screen bg-white'>
-      {/* Header */}
-      <div className='border-b border-gray-100'>
-        <div className='mx-auto max-w-6xl px-6 md:px-10 py-8 flex items-center justify-between'>
+      <div className='mx-auto max-w-6xl px-5 pb-24 pt-10 md:px-10'>
+        <div className='flex flex-wrap items-end justify-between gap-4'>
           <div>
-            <h1 className='text-2xl font-bold text-gray-900'>My trips</h1>
-            <p className='text-sm text-gray-400 mt-1'>
-              {trips === null ? 'Loading…'
-                : trips?.length === 0 ? 'No trips yet'
-                : `${trips.length} saved trip${trips.length !== 1 ? 's' : ''}`}
+            <h1 className='text-3xl font-extrabold text-gray-900'>My trips</h1>
+            <p className='mt-1 text-sm text-gray-500'>
+              {trips === null && !failure ? 'Loading…' : trips?.length ? `${trips.length} saved ${trips.length === 1 ? 'trip' : 'trips'}` : ''}
             </p>
           </div>
-          <Link
-            to='/create-trip'
-            className='inline-flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-all'
-          >
+          <Link to='/create-trip' className='inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black'>
             <FiPlus className='h-4 w-4' /> New trip
           </Link>
         </div>
-      </div>
 
-      <div className='mx-auto max-w-6xl px-6 md:px-10 py-8 pb-20'>
-        {failed && (
-          <div className='rounded-xl bg-red-50 border border-red-100 p-6 text-sm text-red-600'>
-            Failed to load trips. Please refresh.
-          </div>
-        )}
-
-        {/* Skeleton */}
-        {!failed && trips === null && (
-          <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className='rounded-2xl overflow-hidden'>
-                <div className='h-48 bg-gray-100 animate-pulse' />
-                <div className='p-3 space-y-2'>
-                  <div className='h-4 bg-gray-100 animate-pulse rounded w-3/4' />
-                  <div className='h-3 bg-gray-100 animate-pulse rounded w-1/2' />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Empty */}
-        {trips?.length === 0 && (
-          <div className='flex flex-col items-center justify-center py-32 text-center'>
-            <div className='w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-5 text-2xl'>✈️</div>
-            <h3 className='font-bold text-gray-900 text-xl mb-2'>No trips yet</h3>
-            <p className='text-gray-400 text-sm mb-8 max-w-xs'>Plan your first trip and it'll appear here — takes under a minute.</p>
-            <Link to='/create-trip' className='inline-flex items-center gap-2 bg-gray-900 text-white font-semibold px-6 py-3 rounded-xl hover:bg-gray-800 transition-all'>
-              <FiPlus className='h-4 w-4' /> Plan my first trip
-            </Link>
-          </div>
-        )}
-
-        {/* Grid */}
         {trips?.length > 0 && (
-          <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
-            {trips.map((trip) => (
-              <UserTripCardItem trip={trip} key={trip.id} onDelete={() => onDelete(trip)} />
-            ))}
+          <div className='mt-8 flex flex-col gap-3 sm:flex-row sm:items-center'>
+            <label className='flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-gray-200 px-3.5 focus-within:border-ink sm:max-w-xs'>
+              <FiSearch className='h-4 w-4 text-gray-400' />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder='Search destinations'
+                aria-label='Search destinations'
+                className='min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400'
+              />
+              {search && (
+                <button type='button' onClick={() => setSearch('')} aria-label='Clear search' className='text-gray-400 hover:text-gray-700'>
+                  <FiX className='h-4 w-4' />
+                </button>
+              )}
+            </label>
+            <div className='flex gap-1' role='radiogroup' aria-label='Filter by budget'>
+              {[{ id: 'all', title: 'All' }, ...BUDGET_OPTIONS].map((o) => (
+                <button
+                  key={o.id}
+                  type='button'
+                  role='radio'
+                  aria-checked={budget === o.id}
+                  onClick={() => setBudget(o.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${budget === o.id ? 'bg-ink text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}
+                >
+                  {o.title}
+                </button>
+              ))}
+            </div>
           </div>
         )}
+
+        <div className='mt-8'>
+          {failure && (
+            <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-100 bg-red-50 p-5 text-sm text-red-700' role='alert'>
+              {LOAD_ERRORS[failure]}
+              <button type='button' onClick={() => setAttempt((n) => n + 1)} className='font-semibold underline underline-offset-2'>Try again</button>
+            </div>
+          )}
+
+          {!failure && trips === null && (
+            <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+              {[...Array(6)].map((_, i) => (
+                <div key={i}>
+                  <div className='skeleton aspect-[4/3] !rounded-2xl' />
+                  <div className='skeleton mt-3 h-4 w-2/3' />
+                  <div className='skeleton mt-2 h-3 w-1/3' />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {trips?.length === 0 && (
+            <div className='mx-auto max-w-sm py-24 text-center'>
+              <h2 className='text-xl font-bold text-gray-900'>No trips yet</h2>
+              <p className='mt-2 text-sm text-gray-500'>Your plans show up here once you build one. It takes about half a minute.</p>
+              <Link to='/create-trip' className='mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-dark'>
+                <FiPlus className='h-4 w-4' /> Plan your first trip
+              </Link>
+            </div>
+          )}
+
+          {trips?.length > 0 && visible.length === 0 && filtering && (
+            <p className='py-16 text-center text-sm text-gray-500'>
+              No trips match.{' '}
+              <button type='button' className='font-semibold text-gray-900 underline underline-offset-2' onClick={() => { setSearch(''); setBudget('all') }}>Clear filters</button>
+            </p>
+          )}
+
+          {visible.length > 0 && (
+            <div className='grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3'>
+              {visible.map((trip) => <UserTripCardItem trip={trip} key={trip.id} onDelete={() => setPending(trip)} />)}
+            </div>
+          )}
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(pending)}
+        title={pending ? `Delete your ${pending.destination.split(',')[0]} trip?` : ''}
+        body='The itinerary and hotels will be removed from your account. This can’t be undone.'
+        confirmLabel='Delete trip'
+        destructive
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
+      />
     </div>
   )
 }

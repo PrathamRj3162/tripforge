@@ -6,6 +6,16 @@ import { parseTrip, parseTripText } from './tripSchema.js'
 
 // Statuses that mean "this model cannot help right now": try the next model.
 const TRY_NEXT_MODEL = new Set([404, 429, 500, 502, 503, 504])
+// Statuses that usually clear up within seconds: worth one short, backed-off retry on the same model.
+const TRANSIENT = new Set([429, 503])
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Exponential backoff with +-25% jitter, so many clients do not retry in lockstep.
+export function backoffMs(attempt, baseMs, random = Math.random) {
+  const raw = baseMs * 2 ** attempt
+  return Math.round(raw * (0.75 + random() * 0.5))
+}
 
 function mapModelError(err) {
   if (err instanceof HttpError) return err
@@ -13,9 +23,9 @@ function mapModelError(err) {
   if (status === 401 || status === 403) {
     return new HttpError(502, 'ai_auth_failed', 'The AI service rejected the server credentials.', { cause: err })
   }
-  if (status === 429) {
+  if (status === 429 || status === 503) {
     return new HttpError(503, 'ai_busy', 'The AI service is at capacity right now. Please try again in a few minutes.', {
-      headers: { 'Retry-After': '60' }, cause: err,
+      headers: { 'Retry-After': status === 503 ? '30' : '60' }, cause: err,
     })
   }
   if (status === 404) {
@@ -38,15 +48,18 @@ function quotaError(quota) {
 
 // Tries each model in turn. A reply that fails validation gets ONE repair retry in total
 // (it costs a request, so it is limited). Stops when the time budget is used up.
-async function generateWithFallback({ input, config, callModel, geminiSchema, now }) {
+async function generateWithFallback({ input, config, callModel, geminiSchema, now, sleep }) {
   const models = [config.geminiModel, ...config.geminiFallbackModels]
   const basePrompt = buildPrompt(input)
   const deadline = now().getTime() + config.totalBudgetMs
   let repairUsed = false
   let lastError = null
+  const maxTransient = config.transientRetries ?? 0
+  const retryBaseMs = config.retryBaseMs ?? 1_500
 
   for (const model of models) {
     let prompt = basePrompt
+    let transientUsed = 0
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const remaining = deadline - now().getTime()
       if (remaining < 5_000) throw lastError ? mapModelError(lastError) : new HttpError(504, 'ai_timeout', 'The AI took too long to answer. Please try again.')
@@ -68,8 +81,19 @@ async function generateWithFallback({ input, config, callModel, geminiSchema, no
         repairUsed = true
         prompt = buildRepairPrompt(basePrompt, parsed.issues)
       } catch (err) {
-        if (!TRY_NEXT_MODEL.has(getErrorStatus(err))) throw mapModelError(err)
+        const status = getErrorStatus(err)
+        if (!TRY_NEXT_MODEL.has(status)) throw mapModelError(err)
         lastError = err
+        if (TRANSIENT.has(status) && transientUsed < maxTransient) {
+          const wait = backoffMs(transientUsed, retryBaseMs)
+          // Only wait if a retry would still leave a useful slice of the time budget.
+          if (deadline - now().getTime() - wait >= 15_000) {
+            transientUsed += 1
+            await sleep(wait)
+            attempt -= 1 // a transient retry does not use up the repair attempt
+            continue
+          }
+        }
         break
       }
     }
@@ -80,7 +104,8 @@ async function generateWithFallback({ input, config, callModel, geminiSchema, no
 // Orchestrates one request: cache -> daily quota -> Gemini (validated) -> cache + save.
 // Every dependency is injected, so the whole flow is unit-tested without Google or Firebase.
 export function createTripService({
-  config, geminiSchema, callModel, readCache, writeCache, consumeQuota, refundQuota, saveTrip, now = () => new Date(),
+  config, geminiSchema, callModel, readCache, writeCache, consumeQuota, refundQuota, saveTrip,
+  now = () => new Date(), sleep = defaultSleep,
 }) {
   return {
     async generate({ uid, input }) {
@@ -99,7 +124,7 @@ export function createTripService({
 
       let result
       try {
-        result = await generateWithFallback({ input, config, callModel, geminiSchema, now })
+        result = await generateWithFallback({ input, config, callModel, geminiSchema, now, sleep })
       } catch (err) {
         await refundQuota({ uid, day: quota.day }).catch(() => {}) // the user got nothing, so give it back
         throw err

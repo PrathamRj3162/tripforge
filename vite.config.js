@@ -22,8 +22,20 @@ function devApi(mode) {
   }
 }
 
+// Long-lived vendor chunks: they change far less often than app code, so returning visitors keep them cached.
+// Firestore is not listed: it is only imported by the lazy, signed-in pages and gets its own chunk there.
+function vendorChunk(id) {
+  if (!id.includes('node_modules')) return undefined
+  if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return 'react'
+  if (/node_modules\/(@firebase\/(auth|app|component|util|logger)|firebase\/(app|auth))\//.test(id)) return 'firebase-auth'
+  return undefined
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [react(), devApi(mode)],
+  build: {
+    rollupOptions: { output: { manualChunks: vendorChunk } },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
