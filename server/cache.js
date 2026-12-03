@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 
 // Bump this when the prompt or the trip schema changes, so old cached plans are ignored.
-export const CACHE_VERSION = 1
+export const CACHE_VERSION = 2 // 2: prices in INR (plans cached as version 1 used other currencies)
 
 // The same destination, days, budget and travelers always map to the same key (case and spacing ignored).
 export function cacheKey({ destination, days, budget, travelers }) {

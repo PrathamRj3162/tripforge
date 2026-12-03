@@ -2,7 +2,7 @@ export function makeTrip(days = 2) {
   return {
     summary: 'A relaxed trip with culture and food.',
     hotels: [1, 2, 3].map((i) => ({
-      hotelName: `Hotel ${i}`, hotelAddress: `${i} Main Street`, price: '$80-120', rating: 4.2, description: 'Clean and central.',
+      hotelName: `Hotel ${i}`, hotelAddress: `${i} Main Street`, price: '₹2,500-4,000', rating: 4.2, description: 'Clean and central.',
     })),
     itinerary: Array.from({ length: days }, (_, d) => ({
       day: d + 1,

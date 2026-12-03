@@ -15,7 +15,7 @@ const rating = z.number().min(0).max(5).describe('Rating from 0 to 5 with one de
 const HotelSchema = z.strictObject({
   hotelName: text(120),
   hotelAddress: text(200),
-  price: text(80, 'Estimated price per night with a currency symbol, for example "$80-120"'),
+  price: text(80, 'Estimated price per night in Indian Rupees, for example "₹2,500-4,000"'),
   rating,
   description: text(400),
 })
@@ -23,7 +23,7 @@ const HotelSchema = z.strictObject({
 const PlaceSchema = z.strictObject({
   placeName: text(120, 'A real, well-known place'),
   placeDetails: text(400),
-  ticketPricing: text(80, 'Entry cost with a currency symbol, or "Free"'),
+  ticketPricing: text(80, 'Entry cost in Indian Rupees such as "₹500", or "Free"'),
   rating,
   bestTime: text(80, 'Best time of day or season to visit'),
   travelTime: text(80, 'Typical travel time from the previous stop'),
@@ -81,6 +81,19 @@ export function normalizeTrip(raw, { days }) {
   }
 }
 
+// Prices are shown to Indian users next to a rupee deposit, so every price must be in rupees.
+// A reply in another currency fails validation, which triggers the one repair attempt.
+const RUPEES = /₹|\bINR\b|\bRs\.?\s?\d/i
+const FREE = /^\s*free\b/i
+function currencyIssues(plan) {
+  const issues = []
+  plan.hotels.forEach((h, i) => { if (!RUPEES.test(h.price)) issues.push(`hotels.${i}.price: must be in Indian Rupees (₹), got "${h.price}"`) })
+  plan.itinerary.forEach((d, di) => d.plan.forEach((p, pi) => {
+    if (!RUPEES.test(p.ticketPricing) && !FREE.test(p.ticketPricing)) issues.push(`itinerary.${di}.plan.${pi}.ticketPricing: must be in Indian Rupees (₹) or "Free", got "${p.ticketPricing}"`)
+  }))
+  return issues.slice(0, 8)
+}
+
 export function parseTrip(raw, { days }) {
   const result = TripSchema.safeParse(normalizeTrip(raw, { days }))
   if (!result.success) {
@@ -89,6 +102,8 @@ export function parseTrip(raw, { days }) {
   if (result.data.itinerary.length !== days) {
     return { ok: false, issues: [`itinerary: must contain exactly ${days} day(s), got ${result.data.itinerary.length}`] }
   }
+  const currency = currencyIssues(result.data)
+  if (currency.length) return { ok: false, issues: currency }
   return { ok: true, data: result.data }
 }
 

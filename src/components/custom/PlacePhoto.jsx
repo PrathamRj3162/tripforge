@@ -49,8 +49,8 @@ function PlacePhoto({ query, alt = '', className = '', showCredit = true }) {
         </div>
       )}
       {showCredit && imgLoaded && state.photo?.attribution && (
-        <span className='absolute bottom-1 left-1 max-w-[90%] truncate rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white'>
-          Photo: {state.photo.attribution}
+        <span className='absolute bottom-1.5 right-1.5 max-w-[70%] truncate rounded-full bg-black/35 px-2 py-0.5 text-[9px] text-white/85 backdrop-blur-sm' title={`Photo by ${state.photo.attribution} via Google`}>
+          © {state.photo.attribution}
         </span>
       )}
     </div>

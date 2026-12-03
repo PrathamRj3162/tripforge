@@ -13,6 +13,9 @@ import App from './App.jsx'
 const CreateTrip = lazy(() => import('./create-trip'))
 const MyTrips = lazy(() => import('./my-trips'))
 const ViewTrip = lazy(() => import('./view-trip/[tripId]'))
+const BookTrip = lazy(() => import('./book'))
+const BookingList = lazy(() => import('./bookings').then((m) => ({ default: m.BookingList })))
+const BookingDetail = lazy(() => import('./bookings').then((m) => ({ default: m.BookingDetail })))
 
 function PageFallback() {
   return (
@@ -40,6 +43,9 @@ const router = createBrowserRouter([
           { path: '/create-trip', element: lazyPage(CreateTrip) },
           { path: '/view-trip/:tripId', element: lazyPage(ViewTrip) },
           { path: '/my-trips', element: lazyPage(MyTrips) },
+          { path: '/book/:tripId', element: lazyPage(BookTrip) },
+          { path: '/bookings', element: lazyPage(BookingList) },
+          { path: '/bookings/:bookingId', element: lazyPage(BookingDetail) },
         ],
       },
       { path: '*', element: <NotFound /> },

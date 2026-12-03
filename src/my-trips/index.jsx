@@ -8,6 +8,7 @@ import { BUDGET_OPTIONS } from '@/constants/options'
 import { useAuth } from '@/context/AuthContext'
 import { db } from '@/lib/db'
 import { classifyLoadError } from '@/lib/loadError'
+import { useTitle } from '@/lib/useTitle'
 import UserTripCardItem from './components/UserTripCardItem'
 
 const LOAD_ERRORS = {
@@ -25,6 +26,7 @@ function MyTrips() {
   const [budget, setBudget] = useState('all')
   const [pending, setPending] = useState(null) // trip waiting for delete confirmation
   const [deleting, setDeleting] = useState(false)
+  useTitle('My trips')
 
   useEffect(() => {
     let cancelled = false

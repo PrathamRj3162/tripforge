@@ -64,9 +64,12 @@ export default function InfoSection({ trip }) {
           <button type='button' onClick={() => window.print()} className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900'>
             <FiPrinter className='h-4 w-4' /> Print
           </button>
-          <a href={mapsSearchUrl(trip.destination)} target='_blank' rel='noopener noreferrer' className='inline-flex items-center gap-2 rounded-xl bg-ink px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-black'>
-            <FiMap className='h-4 w-4' /> Open in Maps
+          <a href={mapsSearchUrl(trip.destination)} target='_blank' rel='noopener noreferrer' className='inline-flex items-center gap-2 rounded-xl border border-gray-200 px-3.5 py-2 text-sm font-medium text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-900'>
+            <FiMap className='h-4 w-4' /> Maps
           </a>
+          <Link to={`/book/${trip.id}`} className='inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark'>
+            Book this trip
+          </Link>
         </div>
       </div>
 

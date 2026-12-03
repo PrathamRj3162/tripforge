@@ -9,7 +9,10 @@ export async function requireUser(request, verifyIdToken) {
   try {
     const decoded = await verifyIdToken(match[1])
     if (!decoded?.uid) throw new Error('token has no uid')
-    return { uid: decoded.uid, email: decoded.email ?? null }
+    const user = { uid: decoded.uid, email: decoded.email ?? null }
+    // Present only after the user verified a phone with Firebase (SMS OTP); signed by Google, so it can be trusted.
+    if (decoded.phone_number) user.phone = decoded.phone_number
+    return user
   } catch (err) {
     if (err instanceof HttpError) throw err // e.g. a server misconfiguration, not the user's fault
     throw new HttpError(401, 'invalid_token', 'Your session is invalid or has expired. Please sign in again.')

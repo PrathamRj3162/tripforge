@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { FcGoogle } from 'react-icons/fc'
-import { FiMenu, FiX, FiLogOut, FiMap, FiPlus } from 'react-icons/fi'
+import { FiCreditCard, FiMenu, FiX, FiLogOut, FiMap, FiPlus } from 'react-icons/fi'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '@/context/AuthContext'
 
@@ -30,8 +30,8 @@ function Header() {
         {/* Desktop nav */}
         <nav className='hidden md:flex items-center gap-7'>
           {link('/', 'Home')}
-          {user && link('/create-trip', 'Plan a trip')}
           {user && link('/my-trips', 'My trips')}
+          {user && link('/bookings', 'Bookings')}
         </nav>
 
         {/* Desktop right */}
@@ -62,6 +62,9 @@ function Header() {
                   <div className='p-1.5'>
                     <Link to='/my-trips' className='flex items-center gap-2.5 px-3 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'>
                       <FiMap className='h-4 w-4 text-gray-400' /> My trips
+                    </Link>
+                    <Link to='/bookings' className='flex items-center gap-2.5 px-3 py-2 text-sm text-gray-700 rounded-lg hover:bg-gray-50 transition-colors'>
+                      <FiCreditCard className='h-4 w-4 text-gray-400' /> Bookings
                     </Link>
                     <button onClick={signOut} className='w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-500 rounded-lg hover:bg-red-50 transition-colors'>
                       <FiLogOut className='h-4 w-4' /> Sign out
@@ -94,8 +97,9 @@ function Header() {
       {open && (
         <div className='md:hidden bg-white border-t border-gray-100 px-5 py-4 flex flex-col gap-4'>
           {link('/', 'Home')}
-          {user && link('/create-trip', 'Plan a trip')}
+          {user && link('/create-trip', 'New trip')}
           {user && link('/my-trips', 'My trips')}
+          {user && link('/bookings', 'Bookings')}
           <div className='pt-3 border-t border-gray-100'>
             {loading ? null : user ? (
               <div className='flex items-center justify-between'>

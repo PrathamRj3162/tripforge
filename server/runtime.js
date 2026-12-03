@@ -2,6 +2,9 @@ import { readCache, writeCache } from './cache.js'
 import { getConfig, requireEnv } from './config.js'
 import { getAdmin } from './firebaseAdmin.js'
 import { createGeminiCaller } from './gemini.js'
+import { createBookingService } from './bookings.js'
+import { createMailer } from './email.js'
+import { createRazorpayClient } from './payments.js'
 import { createPlacesClient } from './places.js'
 import { consumeQuota, getQuotaStatus as readQuotaStatus, refundQuota } from './quota.js'
 import { saveTrip } from './trips.js'
@@ -47,4 +50,21 @@ export async function getQuotaStatus({ uid }) {
   return readQuotaStatus({ db, uid, userLimit: getConfig().dailyTripLimit })
 }
 
-export const realDeps = { verifyIdToken, getTripService, getPlaces, getQuotaStatus }
+let bookingService
+export async function getBookingService() {
+  if (bookingService) return bookingService
+  const keyId = requireEnv('RAZORPAY_KEY_ID')
+  const keySecret = requireEnv('RAZORPAY_KEY_SECRET')
+  const mailer = createMailer({ apiKey: requireEnv('RESEND_API_KEY'), from: process.env.RESEND_FROM || undefined })
+  const { db } = await getAdmin()
+  bookingService = createBookingService({
+    db,
+    mailer,
+    razorpay: createRazorpayClient({ keyId, keySecret }),
+    keySecret,
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || null,
+  })
+  return bookingService
+}
+
+export const realDeps = { verifyIdToken, getTripService, getPlaces, getQuotaStatus, getBookingService }

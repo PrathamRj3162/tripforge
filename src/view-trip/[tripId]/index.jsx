@@ -5,6 +5,7 @@ import { FiAlertTriangle, FiArrowLeft, FiLock, FiWifiOff } from 'react-icons/fi'
 import { useAuth } from '@/context/AuthContext'
 import { db } from '@/lib/db'
 import { classifyLoadError } from '@/lib/loadError'
+import { useTitle } from '@/lib/useTitle'
 import Footer from '../components/Footer'
 import Hotels from '../components/Hotels'
 import InfoSection from '../components/InfoSection'
@@ -54,6 +55,7 @@ function ViewTrip() {
   const [state, setState] = useState({ status: 'loading', trip: null })
   const [attempt, setAttempt] = useState(0)
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  useTitle(state.trip?.destination?.split(',')[0] ?? 'Trip')
 
   useEffect(() => {
     let cancelled = false

@@ -26,7 +26,7 @@ const env = loadEnv()
 const findings = []
 
 // 1. The actual values of server-only secrets must not appear anywhere in dist/.
-const SECRETS = ['GEMINI_API_KEY', 'GOOGLE_PLACES_API_KEY', 'FIREBASE_SERVICE_ACCOUNT_BASE64', 'FIREBASE_SERVICE_ACCOUNT_JSON']
+const SECRETS = ['GEMINI_API_KEY', 'GOOGLE_PLACES_API_KEY', 'FIREBASE_SERVICE_ACCOUNT_BASE64', 'FIREBASE_SERVICE_ACCOUNT_JSON', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'RESEND_API_KEY']
 let checkedValues = 0
 for (const name of SECRETS) {
   const value = env[name]
@@ -40,7 +40,8 @@ const PATTERNS = [
   [/-----BEGIN (RSA |EC )?PRIVATE KEY-----/, 'a private key'],
   [/generativelanguage\.googleapis\.com/, 'a direct Gemini call'],
   [/places\.googleapis\.com/, 'a direct Places call'],
-  [/GEMINI_API_KEY|GOOGLE_PLACES_API_KEY|FIREBASE_SERVICE_ACCOUNT/, 'the name of a server-only variable'],
+  [/GEMINI_API_KEY|GOOGLE_PLACES_API_KEY|FIREBASE_SERVICE_ACCOUNT|RAZORPAY_KEY_SECRET|RESEND_API_KEY/, 'the name of a server-only variable'],
+  [/api\.resend\.com/, 'a direct email API call'],
 ]
 for (const [file, text] of contents) {
   for (const [pattern, what] of PATTERNS) if (pattern.test(text)) findings.push(`${file}: contains ${what}`)

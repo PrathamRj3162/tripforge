@@ -47,3 +47,10 @@ export const generateTrip = (input) => apiFetch('/api/generate-trip', { method: 
 export const searchPlaces = (input, signal) => apiFetch(`/api/places-autocomplete?input=${encodeURIComponent(input)}`, { signal })
 export const fetchPlacePhoto = (query) => apiFetch(`/api/place-photo?q=${encodeURIComponent(query)}`)
 export const fetchQuota = () => apiFetch('/api/quota')
+
+// Booking flow (see server/bookings.js)
+export const startBooking = (input) => apiFetch('/api/booking-start', { method: 'POST', body: input })
+export const resendBookingCode = (bookingId) => apiFetch('/api/booking-resend-code', { method: 'POST', body: { bookingId } })
+export const verifyBookingEmail = (bookingId, code) => apiFetch('/api/booking-verify-email', { method: 'POST', body: { bookingId, code } })
+export const createBookingOrder = (bookingId) => apiFetch('/api/booking-order', { method: 'POST', body: { bookingId } })
+export const confirmBookingPayment = (body) => apiFetch('/api/booking-confirm', { method: 'POST', body })

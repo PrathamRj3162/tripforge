@@ -5,12 +5,13 @@ import { FiArrowRight, FiCheck, FiMinus, FiPlus, FiAlertCircle } from 'react-ico
 import PlacesAutocomplete from '@/components/custom/PlacesAutocomplete'
 import { BUDGET_OPTIONS, TRAVELER_OPTIONS } from '@/constants/options'
 import { fetchQuota, generateTrip } from '@/lib/api'
+import { useTitle } from '@/lib/useTitle'
 import { MAX_DAYS, MIN_DAYS } from '../../shared/limits.js'
 
 const BUDGET_COPY = {
-  cheap: { label: 'Shoestring', price: '$', hint: 'Hostels, street food, metro passes' },
-  moderate: { label: 'Comfortable', price: '$$', hint: 'Boutique hotels, local restaurants' },
-  luxury: { label: 'Splurge', price: '$$$', hint: '5-star stays, tasting menus, drivers' },
+  cheap: { label: 'Shoestring', price: '₹', hint: 'Hostels and budget hotels, street food, public transport' },
+  moderate: { label: 'Comfortable', price: '₹₹', hint: '3–4 star hotels, local restaurants, cabs' },
+  luxury: { label: 'Splurge', price: '₹₹₹', hint: '5-star stays, fine dining, private transfers' },
 }
 
 // What the user sees while the plan is generated. Times are rough: they only pace the copy, not the request.
@@ -133,6 +134,7 @@ function CreateTrip() {
   const [failure, setFailure] = useState(null)
   const [quota, setQuota] = useState(null)
   const navigate = useNavigate()
+  useTitle('Plan a trip')
 
   useEffect(() => {
     let cancelled = false
@@ -197,7 +199,7 @@ function CreateTrip() {
                       <span className='font-semibold text-gray-900'>{c.label}</span>
                       <span className='font-display text-sm font-bold tracking-wider text-gray-300'>
                         <span className={sel ? 'text-brand' : 'text-gray-500'}>{c.price}</span>
-                        {'$$$'.slice(c.price.length)}
+                        {'₹₹₹'.slice(c.price.length)}
                       </span>
                     </span>
                     <span className='mt-1 block text-xs leading-relaxed text-gray-500'>{c.hint}</span>

@@ -58,7 +58,7 @@ test('every environment variable the code reads is documented in .env.example', 
 test('no server-only secret is referenced from the browser code or given a VITE_ prefix', () => {
   for (const file of sourceFiles(['src'])) {
     const text = fs.readFileSync(file, 'utf8')
-    assert.doesNotMatch(text, /GEMINI_API_KEY|GOOGLE_PLACES_API_KEY|FIREBASE_SERVICE_ACCOUNT|generativelanguage\.googleapis|places\.googleapis/, path.relative(root, file))
+    assert.doesNotMatch(text, /GEMINI_API_KEY|GOOGLE_PLACES_API_KEY|FIREBASE_SERVICE_ACCOUNT|RAZORPAY_KEY_SECRET|RAZORPAY_WEBHOOK_SECRET|RESEND_API_KEY|api\.resend\.com|generativelanguage\.googleapis|places\.googleapis/, path.relative(root, file))
     assert.doesNotMatch(text, /localStorage/, `${path.relative(root, file)} must not use localStorage for identity`)
   }
   const exampleNames = [...read('.env.example').matchAll(/^\s*([A-Z][A-Z0-9_]+)=/gm)].map((m) => m[1])

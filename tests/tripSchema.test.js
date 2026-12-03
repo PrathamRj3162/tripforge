@@ -90,3 +90,27 @@ test('toGeminiSchema keeps the shape but drops keywords Gemini rejects', () => {
   assert.equal(schema.properties.itinerary.items.properties.day.type, 'integer')
   assert.ok(schema.properties.hotels.items.properties.price.description)
 })
+
+test('prices must be in rupees: a dollar price fails validation and names the field (so the repair prompt can fix it)', async () => {
+  const { parseTrip } = await import('../server/tripSchema.js')
+  const { makeTrip } = await import('./helpers/trip.js')
+  const ok = parseTrip(makeTrip(1), { days: 1 })
+  assert.equal(ok.ok, true)
+  const usd = makeTrip(1)
+  usd.hotels[0].price = '$30-45'
+  usd.itinerary[0].plan[0].ticketPricing = '€12'
+  const bad = parseTrip(usd, { days: 1 })
+  assert.equal(bad.ok, false)
+  assert.ok(bad.issues.some((i) => i.startsWith('hotels.0.price')))
+  assert.ok(bad.issues.some((i) => i.startsWith('itinerary.0.plan.0.ticketPricing')))
+  for (const price of ['₹2,500-4,000', 'INR 3000', 'Rs. 1500']) {
+    const t = makeTrip(1); t.hotels[0].price = price
+    assert.equal(parseTrip(t, { days: 1 }).ok, true, price)
+  }
+})
+
+test('the prompt asks for rupees and no longer suggests USD', async () => {
+  const { SYSTEM_INSTRUCTION } = await import('../server/prompt.js')
+  assert.match(SYSTEM_INSTRUCTION, /Indian Rupees/)
+  assert.doesNotMatch(SYSTEM_INSTRUCTION, /USD/)
+})

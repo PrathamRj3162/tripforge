@@ -10,9 +10,17 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
+    // Bookings: the owner can read them; only the server creates and updates them (after
+    // phone, email and payment verification). Nobody can delete a paid booking from the browser.
+    match /users/{uid}/bookings/{bookingId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
     // Server-only bookkeeping (daily quota counters and the shared trip cache).
     match /usage/{docId}     { allow read, write: if false; }
     match /tripCache/{docId} { allow read, write: if false; }
+    match /emailOtps/{docId} { allow read, write: if false; }
 
     // Everything else is denied.
     match /{document=**} {
