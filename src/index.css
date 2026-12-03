@@ -79,7 +79,10 @@
 }
 
 /* Print: only the itinerary, no chrome, no photos that waste ink. */
+/* margin: 0 removes the browser's own date/URL header and footer; the body padding replaces the margin. */
+@page { size: A4; margin: 0; }
 @media print {
+  body { padding: 14mm 16mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   header, footer, .no-print, [data-sonner-toaster] { display: none !important; }
   .print-only { display: block !important; }
   body { background: #fff; }

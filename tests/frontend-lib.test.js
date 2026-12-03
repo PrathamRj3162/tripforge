@@ -40,3 +40,11 @@ test('dayRouteUrl builds one Maps directions link through all stops of a day', (
   assert.equal(dayRouteUrl({ plan: [{ placeName: 'Solo' }] }, 'Rome'), mapsSearchUrl('Solo, Rome'))
   assert.equal(dayRouteUrl({ plan: [] }, 'Rome'), null)
 })
+
+test('phone numbers and payment times are formatted for Indian readers', async () => {
+  const { formatPhone, formatDateTimeIn } = await import('../shared/format.js')
+  assert.equal(formatPhone('+919999999999'), '+91 99999 99999')
+  assert.equal(formatPhone('+14155550123'), '+14155550123')
+  assert.equal(formatPhone(undefined), '')
+  assert.match(formatDateTimeIn(new Date('2026-12-03T01:44:00Z')), /^3 Dec 2026, 7:14\s?am IST$/i)
+})
