@@ -1,19 +1,21 @@
-# TripForge · AI Travel Planner
+# TripForge
 
-Tell the app where you are going, for how many days, with what budget and who. It plans hotels and a day-by-day itinerary with Gemini and shows real photos from Google Places. Trips are private to your Google account.
+A travel planner that turns a destination, trip length, budget and group into hotel options and a timed, day-by-day itinerary, saved privately to the user's Google account.
 
-> **Live demo:** [tripforge-hub.vercel.app](https://tripforge-hub.vercel.app/) &nbsp;|&nbsp; **GitHub:** [github.com/PrathamRj3162/tripforge](https://github.com/PrathamRj3162/tripforge)
+**Live:** [tripforge-travel.vercel.app](https://tripforge-travel.vercel.app)
 
-Built by **Pratham Raj**. Engineered with React, Google Gemini AI, and Firebase. Features a secure serverless backend proxy, robust Firebase Auth, strict Firestore security rules, runtime schema validation for AI outputs, transactional rate limiting, intelligent distributed caching, 100+ unit & integration tests, and automated CI/CD.
+React on the front end; Vercel serverless functions that hold every API key; Gemini for planning, Google Places for search and photos; Firebase Auth and Firestore for identity and storage. Model output is schema-validated before it is stored, usage is capped by transactional daily quotas, transient model failures are retried with backoff and routed to fallback models, and the suite runs 122 tests with no network access.
 
 ## What it does
 
 - Sign in with Google (Firebase Authentication).
-- Search a destination with autocomplete (Places API (New), called through the server).
-- Generate a plan: summary, 4-5 hotels, and 3-4 places per day, validated before it is saved.
+- Start from a city on the landing page or search any destination (Places API (New), called through the server).
+- Generate a plan: summary, hotel options, and timed stops per day with travel time between them, validated before it is saved.
+- Trip view: per-day tabs, a timeline, a Google Maps route for each day, copy as text and print.
 - Photos for the destination, hotels and places, with the photographer credit Google requires.
-- My Trips: list and delete your saved trips. Nobody else can read them.
-- Repeat requests are answered from a shared cache without using AI quota.
+- My trips: search, filter by budget, delete with confirmation. Nobody else can read them.
+- The planner shows how many plans are left today (`GET /api/quota`).
+- Repeat requests are answered from a shared cache without using quota.
 
 ## Architecture
 
@@ -35,7 +37,7 @@ Generating a trip, step by step:
 4. `server/tripService.js` looks for the same request in the shared cache (`tripCache`). A hit costs no AI quota.
 5. On a miss it takes one unit of the daily quota in a Firestore transaction (per user and for the whole app).
 6. It calls Gemini with the prompt and a JSON schema (`server/gemini.js`).
-7. The reply is normalised and validated with Zod (`server/tripSchema.js`). If it fails, there is one repair retry, then the next model in the fallback list. If everything fails, the quota unit is refunded.
+7. The reply is normalised and validated with Zod (`server/tripSchema.js`). If it fails, there is one repair retry. A 503 or 429 gets one retry on the same model after an exponential backoff with jitter; anything still failing moves to the next model in the fallback list. If everything fails, the user gets a specific error (for example `503 ai_busy` with `Retry-After`) and the quota unit is refunded.
 8. The validated plan is cached and saved to `users/{uid}/trips/{autoId}` by the server.
 9. The browser reads that document directly from Firestore, which the security rules allow only for its owner.
 
@@ -56,9 +58,11 @@ Generating a trip, step by step:
 
 - **Server-only writes.** Trips are created by the Admin SDK, so only validated data is ever stored. The price is a service account key to protect and a little more setup than letting the browser write directly.
 - **One schema, two jobs.** The same Zod schema is turned into JSON Schema for Gemini and used to validate the reply. Gemini rejects schemas it finds complex, so the version sent to it keeps only types, required fields and descriptions. Lengths, ranges and counts are enforced after the reply arrives.
-- **Shared cache.** Identical requests share one plan. That saves quota and time, but two people asking for the same trip get the same text. The "brand-new plan" checkbox bypasses the cache and costs one AI plan.
+- **Shared cache.** Identical requests share one plan. That saves quota and time, but two people asking for the same trip get the same text. The "Generate a new plan even if a saved one exists" option bypasses the cache and uses one plan from the daily quota.
 - **Two kinds of rate limiting.** The daily AI quota is exact (Firestore transaction). The burst limiter for autocomplete and photos is in memory, per serverless instance, so it is best effort. Redis would make it exact.
 - **Photos are looked up on demand.** Google's photo references expire, so they are not stored. A lookup goes through the server and is cached in memory and in the browser.
+- **Route-level code splitting.** Signed-in pages load with `React.lazy`, and Firestore is imported only by them, so the landing page ships about 148 kB of gzipped JavaScript instead of the whole app.
+- **Sign-in on the app's own domain.** `vercel.json` proxies `/__/auth/*` to the Firebase auth helper, so the Google popup can run on the app's domain (Google's recommended setup for browsers that block third-party storage).
 - **Handlers are plain `Request` to `Response` functions** (`export default { fetch }`). The same file runs on Vercel, in the local dev bridge (`scripts/dev-api.mjs`) and in unit tests. Dependencies are injected, so tests need no Google account.
 
 ## Known limitations and next steps
@@ -66,7 +70,8 @@ Generating a trip, step by step:
 - Firestore rules are checked by hand (see below), not by automated emulator tests.
 - No browser end-to-end tests yet. Playwright would be the next step.
 - No Firebase App Check, no strict Content-Security-Policy.
-- AI plans can contain mistakes. The app says so, and every place links to Google Maps.
+- Generated plans can contain mistakes; every place links to Google Maps so details are one tap from a primary source.
+- Generation is synchronous (10–30 s). At larger scale it would move to a queue with the client listening on the trip document.
 - Gemini free-tier limits are shown in AI Studio and can change. Model names change often: `npm run doctor -- --models` lists what your key can use.
 - Trips cannot be shared (private by design). Sharing would need a signed link or a `sharedWith` field plus rules.
 
@@ -113,12 +118,12 @@ npm run dev               # app and /api on http://localhost:5173
 | Variable | Runs in | Required | Default | Purpose |
 |---|---|---|---|---|
 | `VITE_FIREBASE_API_KEY` | browser | yes | | Identifies your Firebase web app (public, not a secret) |
-| `VITE_FIREBASE_AUTH_DOMAIN` | browser | yes | | `<project>.firebaseapp.com` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | browser | yes | | `<project>.firebaseapp.com`, or the app's own domain once its `/__/auth/handler` is an authorized redirect URI |
 | `VITE_FIREBASE_PROJECT_ID` | browser | yes | | Firebase project id |
 | `VITE_FIREBASE_APP_ID` | browser | yes | | Firebase web app id |
 | `GEMINI_API_KEY` | server | yes | | Gemini key |
-| `GEMINI_MODEL` | server | no | `gemini-3.8-flash` | Main model |
-| `GEMINI_FALLBACK_MODELS` | server | no | `gemini-3.5-flash-lite` | Comma-separated, tried in order |
+| `GEMINI_MODEL` | server | no | `gemini-3.5-flash` | Main model |
+| `GEMINI_FALLBACK_MODELS` | server | no | `gemini-3.5-flash-lite,gemini-3.8-flash` | Comma-separated, tried in order |
 | `GEMINI_THINKING_LEVEL` | server | no | `low` | `low`, `medium`, `high` or `off` |
 | `GOOGLE_PLACES_API_KEY` | server | yes | | Places API (New) key |
 | `PLACES_AUTOCOMPLETE_TYPES` | server | no | `(cities)` | Empty means any place |
@@ -151,6 +156,7 @@ Never put a `VITE_` prefix on a server value: everything with that prefix is shi
 ```bash
 curl -i https://YOUR-APP.vercel.app/api/health                 # 200 {"ok":true}
 curl -i -X POST https://YOUR-APP.vercel.app/api/generate-trip  # 401 unauthenticated
+curl -i https://YOUR-APP.vercel.app/api/quota                  # 401 unauthenticated
 ```
 
 5. Optional cleanup of old counters and cache entries (they carry an `expiresAt` field):
@@ -186,11 +192,10 @@ shared/         Limits used by both browser and server
 src/            React app (pages, components, Firebase and API clients)
 scripts/        doctor, bundle audit, key encoder, local /api bridge
 tests/          Unit tests and small fakes
-docs/           STUDY_GUIDE.md: file-by-file notes and interview questions
 firestore.rules Security rules
 vercel.json     Rewrites, security headers, function time limit
 ```
 
 ## Credits
 
-Original project architecture & concept by Pratham Raj. Photos come from Google Places and are credited in the app.
+Place photos come from Google Places and are credited in the app. Landing-page photos are from Unsplash.

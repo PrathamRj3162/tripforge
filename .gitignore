@@ -22,3 +22,6 @@ npm-debug.log*
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# Private interview notes (kept local, never published)
+docs/
