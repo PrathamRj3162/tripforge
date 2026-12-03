@@ -1,3 +1,4 @@
+import { formatPhone } from '../shared/format.js'
 import { HttpError } from './errors.js'
 
 // Transactional email through Resend's REST API. Templates are plain, table-based HTML that
@@ -45,6 +46,7 @@ export function confirmationEmail({ booking }) {
     ...(booking.hotelName ? [['Preferred hotel', booking.hotelName]] : []),
     ['Deposit paid', formatInr(booking.amount)],
     ['Payment ID', booking.paymentId],
+    ['Mobile', formatPhone(booking.contact?.phone)],
   ]
   const first = String(booking.contact?.name ?? '').split(' ')[0] || 'there'
   return {

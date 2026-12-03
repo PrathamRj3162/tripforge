@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { classifyLoadError } from '@/lib/loadError'
 import { formatInr } from '@/lib/money'
 import { useTitle } from '@/lib/useTitle'
+import { formatDateTimeIn, formatPhone } from '../../shared/format.js'
 
 const STATUS = {
   confirmed: { label: 'Confirmed', cls: 'bg-emerald-50 text-emerald-700' },
@@ -105,14 +106,25 @@ export function BookingDetail() {
     ...(b.hotelName ? [['Preferred hotel', b.hotelName]] : []),
     ['Lead traveller', b.contact?.name],
     ['Email', b.contact?.email],
-    ['Mobile', b.contact?.phone],
+    ['Mobile', formatPhone(b.contact?.phone)],
     [confirmed ? 'Deposit paid' : 'Deposit due', formatInr(b.amount)],
     ...(b.paymentId ? [['Payment ID', b.paymentId]] : []),
+    ...(b.confirmedAt?.toDate ? [['Paid on', formatDateTimeIn(b.confirmedAt.toDate())]] : []),
+    ['Paid via', 'Razorpay'],
   ]
   return (
     <div className='mx-auto max-w-2xl px-5 pb-24 pt-8'>
       <Link to='/bookings' className='no-print inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900'><FiArrowLeft className='h-4 w-4' /> All bookings</Link>
-      <div className='mt-6 rounded-3xl border border-gray-100 p-6 md:p-8'>
+      <div className='print-only mb-8'>
+        <div className='flex items-center justify-between border-b border-gray-200 pb-4'>
+          <img src='/logo.svg' alt='TripForge' className='h-7' />
+          <div className='text-right text-xs text-gray-500'>
+            <p className='font-semibold text-gray-900'>{confirmed ? 'Payment receipt' : 'Booking summary'}</p>
+            <p>tripforge-travel.vercel.app</p>
+          </div>
+        </div>
+      </div>
+      <div className='mt-6 rounded-3xl border border-gray-100 p-6 md:p-8 print:mt-0 print:rounded-none print:border-0 print:p-0'>
         <div className='flex items-start gap-4'>
           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${confirmed ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
             {confirmed ? <FiCheckCircle className='h-6 w-6' /> : <FiClock className='h-6 w-6' />}
@@ -128,9 +140,12 @@ export function BookingDetail() {
         </div>
         <dl className='mt-8 divide-y divide-gray-100 border-y border-gray-100 text-sm'>
           {rows.map(([k, v]) => (
-            <div key={k} className='flex justify-between gap-4 py-3'><dt className='text-gray-500'>{k}</dt><dd className='text-right font-medium text-gray-900 break-all'>{v}</dd></div>
+            <div key={k} className='flex justify-between gap-4 py-3'><dt className='text-gray-500'>{k}</dt><dd className='text-right font-medium text-gray-900 [overflow-wrap:anywhere]'>{v}</dd></div>
           ))}
         </dl>
+        <p className='print-only mt-8 text-xs leading-relaxed text-gray-500'>
+          This receipt confirms a deposit towards your trip. The deposit is adjusted against your final invoice. Payment processed by Razorpay.
+        </p>
         <div className='no-print mt-6 flex flex-wrap gap-3'>
           {confirmed ? (
             <button type='button' onClick={() => window.print()} className='rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:border-gray-300'>Print receipt</button>
