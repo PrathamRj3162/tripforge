@@ -19,10 +19,10 @@ export default function InfoSection({ trip }) {
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
-      toast('Itinerary copied. Paste it into notes or a chat.')
+      toast('Itinerary copied to clipboard.')
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast('Couldn’t copy. Your browser blocked clipboard access.')
+      toast('Couldn’t copy to the clipboard.')
     }
   }
 

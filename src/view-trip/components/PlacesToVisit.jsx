@@ -32,7 +32,7 @@ function DayTimeline({ day, destination }) {
               {place.bestTime && <p className='mb-1.5 text-xs font-medium text-gray-400'>{place.bestTime}</p>}
               <PlaceCardItem place={place} destination={destination} />
               {i < day.plan.length - 1 && day.plan[i + 1]?.travelTime && (
-                <p className='mt-3 text-xs text-gray-400'>↓ {day.plan[i + 1].travelTime} to the next stop</p>
+                <p className='mt-3 text-xs text-gray-400'>{day.plan[i + 1].travelTime} to next stop</p>
               )}
             </div>
           </li>

@@ -17,7 +17,7 @@ export function itineraryToText(trip, { budgetLabel = trip.budget, travelersLabe
     lines.push('', 'Hotels')
     for (const h of hotels) lines.push(`- ${h.hotelName}, ${h.price}${h.rating ? `, ${h.rating}★` : ''}`)
   }
-  lines.push('', 'Planned with TripForge. AI-generated: check opening hours and prices before you go.')
+  lines.push('', 'Planned with TripForge')
   return lines.join('\n')
 }
 

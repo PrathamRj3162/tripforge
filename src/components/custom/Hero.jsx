@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FiArrowRight, FiArrowUpRight, FiClock, FiMapPin } from 'react-icons/fi'
+import { FiArrowRight, FiArrowUpRight, FiClock } from 'react-icons/fi'
 import { FcGoogle } from 'react-icons/fc'
 import { useAuth } from '@/context/AuthContext'
 
@@ -61,7 +61,7 @@ function SampleItinerary() {
           <p className='font-display text-lg font-bold text-gray-900'>{SAMPLE.title}</p>
           <p className='text-xs text-gray-400'>{SAMPLE.meta}</p>
         </div>
-        <span className='rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-gray-500'>Example</span>
+        <span className='rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-gray-500'>Sample plan</span>
       </div>
       <div className='mt-4 flex gap-1' role='tablist' aria-label='Example days'>
         {SAMPLE.days.map((d, i) => (
@@ -113,12 +113,12 @@ export default function Hero() {
       <section className='mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-14 md:px-10 lg:grid-cols-[1.05fr_1fr] lg:pt-20'>
         <div>
           <h1 className='text-[2.6rem] font-extrabold leading-[1.05] text-gray-900 md:text-6xl'>
-            Plan the trip.
+            Day-by-day trip plans,
             <br />
-            <span className='text-gray-400'>Skip the forty tabs.</span>
+            <span className='text-gray-400'>built around how you travel.</span>
           </h1>
           <p className='mt-6 max-w-md text-lg leading-relaxed text-gray-600'>
-            Pick a city, a budget and who’s coming. TripForge gives you hotels and a day-by-day route, timed and ordered so you aren’t crossing town twice.
+            Choose a destination, budget and group. TripForge returns hotel options and a timed itinerary, with stops grouped by neighbourhood and a Maps route for every day.
           </p>
           <div className='mt-8 flex flex-wrap items-center gap-3'>
             {user ? (
@@ -135,22 +135,10 @@ export default function Hero() {
                 <button type='button' onClick={signIn} className='inline-flex items-center gap-3 rounded-xl bg-ink px-6 py-3.5 font-semibold text-white transition-colors hover:bg-black'>
                   <FcGoogle className='h-5 w-5 rounded-full bg-white p-0.5' /> Continue with Google
                 </button>
-                <span className='text-sm text-gray-400'>Free. Trips stay private to your account.</span>
+                <span className='text-sm text-gray-400'>Free to use. Trips are private to your account.</span>
               </>
             )}
           </div>
-          <dl className='mt-12 grid max-w-md grid-cols-3 gap-6 border-t border-gray-100 pt-6'>
-            {[
-              ['~30s', 'to a full plan'],
-              ['1–7', 'days per trip'],
-              ['Maps', 'link for every stop'],
-            ].map(([k, v]) => (
-              <div key={v}>
-                <dt className='font-display text-xl font-bold text-gray-900'>{k}</dt>
-                <dd className='mt-0.5 text-xs text-gray-500'>{v}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
         <SampleItinerary />
       </section>
@@ -192,13 +180,13 @@ export default function Hero() {
       {/* What's in a plan: concrete, not a three-step template */}
       <section className='mx-auto max-w-6xl px-5 py-16 md:px-10 md:py-20'>
         <div className='grid gap-10 md:grid-cols-[1fr_1.4fr]'>
-          <h2 className='text-2xl font-bold text-gray-900 md:text-3xl'>What you actually get</h2>
+          <h2 className='text-2xl font-bold text-gray-900 md:text-3xl'>Every plan includes</h2>
           <div className='divide-y divide-gray-100 border-y border-gray-100'>
             {[
               ['Hotels that fit the budget', 'Three to six options with a nightly price range, rating and a Maps link.'],
               ['Days ordered by area', 'Stops are grouped so you walk or ride between neighbours, with travel time between each.'],
               ['A route per day', 'One tap opens Google Maps directions through that day’s stops, in order.'],
-              ['Yours to keep', 'Saved to your account. Copy it into a chat or print it for the trip.'],
+              ['Saved to your account', 'Revisit any trip later, copy it to share, or print it.'],
             ].map(([t, d]) => (
               <div key={t} className='grid gap-1 py-5 sm:grid-cols-[14rem_1fr] sm:gap-6'>
                 <p className='font-semibold text-gray-900'>{t}</p>
@@ -215,7 +203,7 @@ export default function Hero() {
           <div className='flex flex-col items-start justify-between gap-6 rounded-3xl bg-ink px-8 py-10 md:flex-row md:items-center md:px-12'>
             <div>
               <h2 className='text-2xl font-bold text-white'>Where to next?</h2>
-              <p className='mt-1 text-white/60'>Sign in with Google and have a plan in about half a minute.</p>
+              <p className='mt-1 text-white/60'>Sign in with Google to create your first itinerary.</p>
             </div>
             <button type='button' onClick={signIn} className='inline-flex shrink-0 items-center gap-3 rounded-xl bg-white px-6 py-3.5 font-semibold text-gray-900 transition-colors hover:bg-gray-100'>
               <FcGoogle className='h-5 w-5' /> Continue with Google
@@ -226,10 +214,8 @@ export default function Hero() {
 
       <footer className='border-t border-gray-100'>
         <div className='mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-sm text-gray-400 md:flex-row md:px-10'>
-          <div className='flex items-center gap-2'>
-            <img src='/logo.svg' alt='TripForge' className='h-6 opacity-80' />
-          </div>
-          <p className='flex items-center gap-1.5'><FiMapPin className='h-3.5 w-3.5' /> AI-generated plans. Check details before you travel. Built by Pratham Raj.</p>
+          <img src='/logo.svg' alt='TripForge' className='h-6 opacity-80' />
+          <p>© {new Date().getFullYear()} TripForge</p>
         </div>
       </footer>
     </div>

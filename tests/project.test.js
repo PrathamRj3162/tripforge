@@ -99,8 +99,13 @@ test('secrets and local env files are git-ignored', () => {
 
 test('vercel.json keeps /api out of the SPA rewrite and bounds the AI function', () => {
   const config = JSON.parse(read('vercel.json'))
-  assert.equal(config.rewrites[0].source, '/((?!api/).*)')
-  assert.equal(config.rewrites[0].destination, '/index.html')
+  const spa = config.rewrites.find((r) => r.destination === '/index.html')
+  assert.match(spa.source, /\(\?!api\//)
+  // Sign-in is served from our own domain (Firebase auth helper proxied), so it must stay out of the SPA rewrite too.
+  assert.match(spa.source, /__\//)
+  const auth = config.rewrites.find((r) => r.source.startsWith('/__/auth/'))
+  assert.match(auth.destination, /^https:\/\/[a-z0-9-]+\.firebaseapp\.com\/__\/auth\//)
+  assert.ok(config.rewrites.indexOf(auth) < config.rewrites.indexOf(spa), 'auth proxy must come before the SPA rewrite')
   assert.ok(config.functions['api/generate-trip.js'].maxDuration >= 60)
   const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
   assert.equal(headers['X-Content-Type-Options'], 'nosniff')

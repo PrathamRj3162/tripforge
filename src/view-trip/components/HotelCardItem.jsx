@@ -26,7 +26,7 @@ export default function HotelCardItem({ hotel, destination }) {
         {hotel.description && <p className='mt-2 text-sm text-gray-500 line-clamp-2'>{hotel.description}</p>}
         <div className='mt-3 flex items-center justify-between border-t border-gray-50 pt-3'>
           <span className='font-semibold text-gray-900'>{hotel.price}<span className='ml-1 text-xs font-normal text-gray-400'>/ night</span></span>
-          <span className='no-print text-xs font-semibold text-gray-400 transition-colors group-hover:text-brand'>View on Maps →</span>
+          <span className='no-print text-xs font-semibold text-gray-400 transition-colors group-hover:text-brand'>View on Maps</span>
         </div>
       </div>
     </a>

@@ -150,7 +150,7 @@ test('daily limit reached: 429 with Retry-After, and no model call', async () =>
     assert.equal(err.status, 429)
     assert.equal(err.code, 'daily_limit_reached')
     assert.equal(err.headers['Retry-After'], '3600')
-    assert.match(err.message, /8 AI trip plans/)
+    assert.match(err.message, /all 8 of today’s trip plans/)
     return true
   })
   assert.equal(ctx.calls.length, 0)

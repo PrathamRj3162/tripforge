@@ -25,7 +25,7 @@ export function AuthProvider({ children }) {
       const silent = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request']
       if (silent.includes(err?.code)) return
       console.error('[signIn]', err?.code, err?.message)
-      toast(err?.message ?? 'Sign-in failed — please try again.')
+      toast(err?.message ?? 'Sign-in failed. Please try again.')
     }
   }, [])
 

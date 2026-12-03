@@ -13,7 +13,7 @@ const BUDGET_COPY = {
   luxury: { label: 'Splurge', price: '$$$', hint: '5-star stays, tasting menus, drivers' },
 }
 
-// What the user sees while Gemini works. Times are rough: they only pace the copy, not the request.
+// What the user sees while the plan is generated. Times are rough: they only pace the copy, not the request.
 const STAGES = [
   { at: 0, text: 'Reading your preferences' },
   { at: 3, text: 'Shortlisting hotels in your budget' },
@@ -114,7 +114,7 @@ function GeneratingPanel({ destination, startedAt }) {
           </li>
         ))}
       </ol>
-      {elapsed > 40 && <p className='mt-4 text-xs text-gray-500'>Taking longer than usual. The AI is busy, so we're retrying for you.</p>}
+      {elapsed > 40 && <p className='mt-4 text-xs text-gray-500'>This is taking a little longer than usual. Hang tight.</p>}
     </div>
   )
 }
@@ -152,8 +152,8 @@ function CreateTrip() {
     setStartedAt(Date.now())
     try {
       const result = await generateTrip({ destination: destination.label, days, budget, travelers, fresh })
-      if (result.cached) toast('Loaded a ready-made plan. It didn’t use any of your daily plans.')
-      else if (typeof result.remainingToday === 'number') toast(`Itinerary ready. ${result.remainingToday} AI ${result.remainingToday === 1 ? 'plan' : 'plans'} left today.`)
+      if (result.cached) toast('Your itinerary is ready.')
+      else if (typeof result.remainingToday === 'number') toast(`Your itinerary is ready. ${result.remainingToday} ${result.remainingToday === 1 ? 'plan' : 'plans'} left today.`)
       navigate(`/view-trip/${result.tripId}`)
     } catch (err) {
       console.error(err)
@@ -169,13 +169,13 @@ function CreateTrip() {
         <div>
           <p className='text-xs font-semibold uppercase tracking-[0.18em] text-brand'>New trip</p>
           <h1 className='mt-2 text-3xl md:text-4xl font-extrabold text-gray-900'>Where are you headed?</h1>
-          <p className='mt-2 mb-10 max-w-lg text-gray-500'>Four quick choices. You'll get hotels and a day-by-day plan you can open in Maps.</p>
+          <p className='mt-2 mb-10 max-w-lg text-gray-500'>Tell us the basics and we’ll put together hotels and a day-by-day itinerary.</p>
 
           <Step n={1} title='Destination' done={Boolean(destination)}>
             <PlacesAutocomplete onChange={setDestination} initialValue={preset} />
           </Step>
 
-          <Step n={2} title='How long?' hint={`${MIN_DAYS} to ${MAX_DAYS} days. Longer trips work best split by city.`} done>
+          <Step n={2} title='How long?' hint={`Between ${MIN_DAYS} and ${MAX_DAYS} days.`} done>
             <DayStepper value={days} onChange={setDays} />
           </Step>
 
@@ -258,10 +258,10 @@ function CreateTrip() {
                   <FiArrowRight className='h-4 w-4 transition-transform group-enabled:group-hover:translate-x-0.5' />
                 </button>
                 {!isReady && <p className='mt-3 text-sm text-gray-400'>Still needed: {missing.join(', ')}.</p>}
-                {isReady && outOfQuota && <p className='mt-3 text-sm text-amber-700'>You've used today's AI plans. Untick the box below to load a saved plan instead.</p>}
+                {isReady && outOfQuota && <p className='mt-3 text-sm text-amber-700'>You’ve used today’s plans. Untick the option below to load a saved plan instead.</p>}
                 <label className='mt-6 flex w-fit cursor-pointer select-none items-center gap-2.5 text-sm text-gray-500'>
                   <input type='checkbox' checked={fresh} onChange={(e) => setFresh(e.target.checked)} className='h-4 w-4 rounded border-gray-300 accent-ink' />
-                  Always write a new plan (skips saved plans, uses 1 of your daily plans)
+                  Generate a new plan even if a saved one exists
                 </label>
               </>
             )}
@@ -288,13 +288,13 @@ function CreateTrip() {
             {quota && (
               <div className='mt-5 border-t border-gray-100 pt-4'>
                 <div className='flex justify-between text-xs'>
-                  <span className='text-gray-500'>AI plans today</span>
-                  <span className='font-semibold tabular-nums text-gray-900'>{quota.remaining} / {quota.limit} left</span>
+                  <span className='text-gray-500'>Plans left today</span>
+                  <span className='font-semibold tabular-nums text-gray-900'>{quota.remaining} of {quota.limit}</span>
                 </div>
                 <div className='mt-2 h-1 rounded-full bg-gray-100'>
                   <div className='h-full rounded-full bg-ink' style={{ width: `${(quota.remaining / quota.limit) * 100}%` }} />
                 </div>
-                <p className='mt-2 text-[11px] leading-relaxed text-gray-400'>Saved plans for popular trips don't count. Resets at midnight UTC.</p>
+                <p className='mt-2 text-[11px] leading-relaxed text-gray-400'>Resets daily at midnight UTC.</p>
               </div>
             )}
           </div>

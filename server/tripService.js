@@ -21,29 +21,29 @@ function mapModelError(err) {
   if (err instanceof HttpError) return err
   const status = getErrorStatus(err)
   if (status === 401 || status === 403) {
-    return new HttpError(502, 'ai_auth_failed', 'The AI service rejected the server credentials.', { cause: err })
+    return new HttpError(502, 'ai_auth_failed', 'The trip planner is temporarily unavailable. Please try again later.', { cause: err })
   }
   if (status === 429 || status === 503) {
-    return new HttpError(503, 'ai_busy', 'The AI service is at capacity right now. Please try again in a few minutes.', {
+    return new HttpError(503, 'ai_busy', 'We’re seeing heavy traffic right now. Please try again in a minute.', {
       headers: { 'Retry-After': status === 503 ? '30' : '60' }, cause: err,
     })
   }
   if (status === 404) {
-    return new HttpError(502, 'ai_model_unavailable', 'The configured AI model is not available.', { cause: err })
+    return new HttpError(502, 'ai_model_unavailable', 'The trip planner is temporarily unavailable. Please try again later.', { cause: err })
   }
   if (status === 504) {
-    return new HttpError(504, 'ai_timeout', 'The AI took too long to answer. Please try again.', { cause: err })
+    return new HttpError(504, 'ai_timeout', 'Building your plan took too long. Please try again.', { cause: err })
   }
-  return new HttpError(502, 'ai_failed', 'The AI service failed. Please try again.', { cause: err })
+  return new HttpError(502, 'ai_failed', 'We couldn’t build your plan. Please try again.', { cause: err })
 }
 
 function quotaError(quota) {
   const headers = { 'Retry-After': String(quota.retryAfterSec) }
   const details = { retryAfterSec: quota.retryAfterSec }
   if (quota.scope === 'global') {
-    return new HttpError(429, 'ai_capacity_reached', 'The app has reached its daily AI limit. Please try again tomorrow (UTC). Popular trips may still work because they are cached.', { headers, details })
+    return new HttpError(429, 'ai_capacity_reached', 'We’ve hit today’s planning capacity. Please try again tomorrow. Popular destinations may still be available.', { headers, details })
   }
-  return new HttpError(429, 'daily_limit_reached', `You have used your ${quota.limit} AI trip plans for today. Please try again tomorrow (UTC).`, { headers, details })
+  return new HttpError(429, 'daily_limit_reached', `You’ve used all ${quota.limit} of today’s trip plans. Your allowance resets at midnight UTC.`, { headers, details })
 }
 
 // Tries each model in turn. A reply that fails validation gets ONE repair retry in total
@@ -62,7 +62,7 @@ async function generateWithFallback({ input, config, callModel, geminiSchema, no
     let transientUsed = 0
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const remaining = deadline - now().getTime()
-      if (remaining < 5_000) throw lastError ? mapModelError(lastError) : new HttpError(504, 'ai_timeout', 'The AI took too long to answer. Please try again.')
+      if (remaining < 5_000) throw lastError ? mapModelError(lastError) : new HttpError(504, 'ai_timeout', 'Building your plan took too long. Please try again.')
       try {
         const text = await callModel({
           model,
@@ -74,7 +74,7 @@ async function generateWithFallback({ input, config, callModel, geminiSchema, no
         })
         const parsed = parseTripText(text, { days: input.days })
         if (parsed.ok) return { plan: parsed.data, model }
-        lastError = new HttpError(502, 'bad_model_output', 'The AI returned a plan that did not pass validation. Please try again.', {
+        lastError = new HttpError(502, 'bad_model_output', 'We couldn’t build a complete plan. Please try again.', {
           cause: new Error(parsed.issues.join('; ')),
         })
         if (repairUsed) break

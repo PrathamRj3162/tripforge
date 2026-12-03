@@ -19,7 +19,7 @@ export default function RequireAuth() {
       <div className='relative z-10 w-full max-w-sm mx-4 bg-white rounded-2xl shadow-2xl p-8'>
         <img src='/logo.svg' alt='TripForge' className='h-9 mb-6' />
         <h2 className='text-xl font-bold text-gray-900 mb-1'>Sign in to continue</h2>
-        <p className='text-sm text-gray-500 mb-7'>Your plans are private — sign in with Google to access them.</p>
+        <p className='text-sm text-gray-500 mb-7'>Sign in with Google to plan and view your trips.</p>
         <button type='button' onClick={signIn} className='w-full flex items-center justify-center gap-3 border-2 border-gray-100 hover:border-gray-200 bg-white rounded-xl py-3.5 text-sm font-bold text-gray-800 transition-all hover:bg-gray-50'>
           <FcGoogle className='h-5 w-5' /> Continue with Google
         </button>
